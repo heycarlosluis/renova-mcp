@@ -16,3 +16,23 @@ Thumbs.db
 
 # ZIP de instalación generado por scripts/build-zip.sh
 /dist/
+*.zip
+
+# Credenciales y datos de sitios reales: nunca deben versionarse.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+auth.json
+wp-config.php
+wp-config-*.php
+*.sql
+*.sql.gz
+.htpasswd
+debug.log
+/.claude/settings.local.json

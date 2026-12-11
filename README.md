@@ -13,6 +13,7 @@ Versión documentada: **1.5.0**. Construido sobre la Abilities API de WordPress 
 - [Seguridad y administración](docs/security.md): permisos, alcances, límites, actividad y mantenimiento.
 - [Desarrollo y pruebas](docs/development.md): estructura, dependencias, validación y regeneración de la referencia.
 - [Historial de cambios](CHANGELOG.md).
+- [Cómo colaborar](CONTRIBUTING.md) y [política de seguridad](SECURITY.md).
 
 ## Requisitos
 
@@ -82,4 +83,19 @@ bash scripts/build-zip.sh     # ZIP de instalación en dist/
 
 La suite crea un WordPress desechable con SQLite e instala MCP Adapter desde WordPress.org. Valida las 117 herramientas en las dos versiones del protocolo y comprueba MCP 2025 y 2026-07-28, Bearer y Basic, alcances, OAuth, límites, actividad y el comportamiento sin el adaptador. Requiere PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl` y `unzip`. La integración continua se ejecuta en pull requests y en pushes a `main`, con PHP 7.4, 8.3 y 8.5.
 
-Consulta la [guía de desarrollo](docs/development.md) para regenerar el catálogo desde el código, generar el ZIP y conocer el alcance de las pruebas. Licencia **GPL-2.0-or-later**; véase [LICENSE](LICENSE). Los iconos administrativos se incluyen localmente bajo la [licencia de Lucide](assets/LUCIDE-LICENSE).
+Consulta la [guía de desarrollo](docs/development.md) para regenerar el catálogo desde el código, generar el ZIP y conocer el alcance de las pruebas.
+
+## Código abierto
+
+Renova MCP Control es **software libre** bajo la licencia [GNU GPL versión 2 o posterior](LICENSE) (GPL-2.0-or-later), la misma familia de licencias que WordPress. Cualquiera puede, sin pedir permiso:
+
+- **usarlo** en cualquier sitio, también con fines comerciales;
+- **estudiar y modificar** el código;
+- **hacer un fork** y mantener su propia versión;
+- **redistribuirlo**, con cambios o sin ellos, gratis o de pago.
+
+La condición de la GPL: quien **distribuya** una versión, modificada o no, debe hacerlo bajo la misma licencia, incluir el texto de la licencia y ofrecer el código fuente. Modificarlo para usarlo en tu propio sitio no obliga a publicar nada. El software se ofrece **sin garantía**; consulta los términos completos en [LICENSE](LICENSE).
+
+Para colaborar, hacer un fork o informar de un error, lee [CONTRIBUTING.md](CONTRIBUTING.md). Las vulnerabilidades se comunican en privado según [SECURITY.md](SECURITY.md). El repositorio no contiene credenciales ni datos de ningún sitio, y cada push se analiza en busca de secretos.
+
+Copyright © 2026 heycarlosluis y los colaboradores de Renova MCP Control. Los iconos administrativos son de [Lucide](https://lucide.dev), incluidos localmente bajo su [licencia ISC](assets/LUCIDE-LICENSE).
