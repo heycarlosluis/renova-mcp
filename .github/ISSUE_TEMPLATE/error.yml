@@ -1,0 +1,35 @@
+name: Informar de un error
+description: Algo no funciona como dice la documentación.
+labels: [error]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. **Este issue es público.** No pegues tokens (`rmcp_…`), contraseñas de aplicación, cabeceras `Authorization`, cookies, URLs o IP de tu sitio, correos ni datos de usuarios. Sustitúyelos por `TU_TOKEN`, `TU-DOMINIO`, etc. Si el error tiene que ver con la seguridad, no abras un issue: sigue [SECURITY.md](https://github.com/heycarlosluis/renova-mcp/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Versiones
+      description: Renova MCP Control, MCP Adapter, WordPress y PHP. Añade ACF, Elementor o Rank Math si intervienen.
+      placeholder: Renova 1.5.0 · MCP Adapter 0.7.3 · WordPress 7.2 · PHP 8.3
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Herramienta o parte afectada
+      placeholder: renova-mcp-acf-get-post-type, OAuth, pestaña Tokens…
+  - type: textarea
+    id: steps
+    attributes:
+      label: Cómo reproducirlo
+      description: Pasos, argumentos enviados y cliente MCP usado, sin credenciales.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas y qué ocurrió
+      description: Incluye el mensaje de error o la respuesta, revisando que no contenga datos privados.
+    validations:
+      required: true

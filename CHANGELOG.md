@@ -2,6 +2,19 @@
 
 Todas las versiones notables de **Renova MCP Control**.
 
+## Sin publicar
+
+- **Código abierto**: `LICENSE` contiene el texto completo de la GPL-2.0, que GitHub
+  reconoce. Añade también:
+  - en el README, la sección «Código abierto» con lo que permite la licencia;
+  - `CONTRIBUTING.md`, sobre forks, pull requests y cómo evitar credenciales y datos
+    personales;
+  - `SECURITY.md`, con el aviso privado de vulnerabilidades;
+  - plantillas de issues y pull requests.
+- **Protección del repositorio**: el workflow «Secretos» analiza todo el historial con
+  gitleaks en cada push y pull request. Dependabot mantiene las acciones de GitHub al día y
+  `.gitignore` excluye credenciales, `wp-config.php`, volcados SQL y archivos `.env`.
+
 ## 1.5.0
 
 **Antes de actualizar:** instala y activa el plugin **MCP Adapter** (0.7.3 o posterior)

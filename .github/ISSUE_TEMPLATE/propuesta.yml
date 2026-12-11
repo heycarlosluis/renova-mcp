@@ -1,0 +1,18 @@
+name: Proponer una mejora
+description: Una herramienta nueva, un cambio de comportamiento o una mejora de la documentación.
+labels: [mejora]
+body:
+  - type: markdown
+    attributes:
+      value: Este issue es público. No incluyas credenciales ni datos de tu sitio.
+  - type: textarea
+    id: need
+    attributes:
+      label: Qué necesitas y para qué
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo lo resolverías
+      description: Herramienta, grupo, permisos y si sería de lectura o de escritura.

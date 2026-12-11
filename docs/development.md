@@ -28,6 +28,7 @@
 | `assets/` | CSS y JavaScript administrativos e iconos Lucide locales. |
 | `scripts/generate-tool-reference.php` | Generación del catálogo Markdown y JSON desde WordPress. |
 | `scripts/build-zip.sh` y `.gitattributes` | Generación del ZIP de instalación y lista de archivos de desarrollo excluidos. |
+| `CONTRIBUTING.md`, `SECURITY.md` y `.github/` | Guía para colaborar, aviso privado de vulnerabilidades, plantillas de issues y pull requests, workflows y Dependabot. |
 | `tests/` | Instalación desechable, validación del catálogo (`catalog.php`) y pruebas HTTP del protocolo (`smoke.php`). |
 | `uninstall.php` | Limpieza explícita al desinstalar mediante WordPress. |
 
@@ -90,7 +91,7 @@ Los registros `wp-cli.log`, `server.log` y `wp/wp-content/debug.log` quedan en l
 
 ### Integración continua y validación registrada
 
-[GitHub Actions](../.github/workflows/tests.yml) ejecuta el recorrido en **PHP 7.4, 8.3 y 8.5**, en pull requests y pushes a `main`. El ZIP de WordPress se obtiene de `latest.zip` si no existe en la caché; no hay una matriz fijada de versiones de WordPress ni una prueba específica de WordPress 6.9.
+[GitHub Actions](../.github/workflows/tests.yml) ejecuta el recorrido en **PHP 7.4, 8.3 y 8.5**, en pull requests y pushes a `main`. El workflow [Secretos](../.github/workflows/secrets.yml) analiza todo el historial con gitleaks, una versión fijada y verificada por SHA-256 que no necesita licencia ni secretos y por tanto funciona también en forks. [Dependabot](../.github/dependabot.yml) propone cada mes las actualizaciones de las acciones de GitHub. El ZIP de WordPress se obtiene de `latest.zip` si no existe en la caché; no hay una matriz fijada de versiones de WordPress ni una prueba específica de WordPress 6.9.
 
 La migración a MCP Adapter 0.7.3 pasó las **87 comprobaciones** en **WordPress 7.2 y PHP 8.6.0**. Además, sus respuestas MCP 2025 se compararon con las de 1.4.0 sobre MCP Adapter 0.6.1 en la misma versión de WordPress: el listado de herramientas, sus esquemas y anotaciones y los resultados y errores de las llamadas probadas coinciden; solo cambian la versión del servidor y los datos propios de cada instalación. Esto documenta la ejecución local observada; no significa que se hayan ejecutado aquí las versiones PHP de la matriz de Actions. La cabecera del plugin declara `Requires at least: 6.9`, `Requires PHP: 7.4` y `Tested up to: 7.2`.
 
@@ -121,7 +122,7 @@ bash scripts/build-zip.sh                    # desde HEAD, en dist/
 bash scripts/build-zip.sh main ~/Desktop     # desde otra rama o etiqueta, en otra carpeta
 ```
 
-El script empaqueta con `git archive` **solo lo confirmado** en la referencia indicada, dentro de la carpeta `renova-mcp/`. Excluye lo marcado con `export-ignore` en `.gitattributes`: `.github/`, `docs/`, `scripts/`, `tests/` y los archivos de Git. El paquete contiene `renova-mcp.php`, `uninstall.php`, `includes/`, `assets/`, `README.md`, `CHANGELOG.md` y `LICENSE`.
+El script empaqueta con `git archive` **solo lo confirmado** en la referencia indicada, dentro de la carpeta `renova-mcp/`. Excluye lo marcado con `export-ignore` en `.gitattributes`: `.github/`, `docs/`, `scripts/`, `tests/`, `CONTRIBUTING.md`, `SECURITY.md` y los archivos de Git. El paquete contiene `renova-mcp.php`, `uninstall.php`, `includes/`, `assets/`, `README.md`, `CHANGELOG.md` y `LICENSE`.
 
 Antes de terminar, comprueba que la cabecera `Version` coincide con `RENOVA_MCP_VERSION`. También verifica que el ZIP contiene el archivo principal y no incluye archivos de desarrollo ni `vendor/`, y pasa `php -l` a todo el PHP empaquetado. Imprime la ruta, el número de archivos, el tamaño y el SHA-256. Si hay cambios sin confirmar en HEAD, avisa de que no se incluyen.
 

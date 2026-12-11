@@ -1,0 +1,10 @@
+# Mantiene al día las acciones de GitHub de los workflows. El plugin no tiene
+# dependencias de Composer ni de npm.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
