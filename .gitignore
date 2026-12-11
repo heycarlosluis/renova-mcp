@@ -13,3 +13,6 @@ Thumbs.db
 # Logs y temporales
 *.log
 *.tmp
+
+# ZIP de instalación generado por scripts/build-zip.sh
+/dist/

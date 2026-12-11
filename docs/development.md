@@ -27,6 +27,7 @@
 | `includes/class-admin-page.php` y `class-admin-screens.php` | Guía de conexión, tokens, ajustes, actividad y procesamiento de formularios. |
 | `assets/` | CSS y JavaScript administrativos e iconos Lucide locales. |
 | `scripts/generate-tool-reference.php` | Generación del catálogo Markdown y JSON desde WordPress. |
+| `scripts/build-zip.sh` y `.gitattributes` | Generación del ZIP de instalación y lista de archivos de desarrollo excluidos. |
 | `tests/` | Instalación desechable, validación del catálogo (`catalog.php`) y pruebas HTTP del protocolo (`smoke.php`). |
 | `uninstall.php` | Limpieza explícita al desinstalar mediante WordPress. |
 
@@ -113,6 +114,19 @@ El JSON contiene versión, ID de ability, nombre MCP, grupo, etiqueta, descripci
 
 La generación conserva el orden del catálogo y no incluye fechas, credenciales ni datos de contenido. Actions regenera la referencia después del recorrido y comprueba que coincide con los archivos versionados. Si el esquema no existe o falla la escritura, el script devuelve un error.
 
+## Generar el ZIP de instalación
+
+```bash
+bash scripts/build-zip.sh                    # desde HEAD, en dist/
+bash scripts/build-zip.sh main ~/Desktop     # desde otra rama o etiqueta, en otra carpeta
+```
+
+El script empaqueta con `git archive` **solo lo confirmado** en la referencia indicada, dentro de la carpeta `renova-mcp/`. Excluye lo marcado con `export-ignore` en `.gitattributes`: `.github/`, `docs/`, `scripts/`, `tests/` y los archivos de Git. El paquete contiene `renova-mcp.php`, `uninstall.php`, `includes/`, `assets/`, `README.md`, `CHANGELOG.md` y `LICENSE`.
+
+Antes de terminar, comprueba que la cabecera `Version` coincide con `RENOVA_MCP_VERSION`. También verifica que el ZIP contiene el archivo principal y no incluye archivos de desarrollo ni `vendor/`, y pasa `php -l` a todo el PHP empaquetado. Imprime la ruta, el número de archivos, el tamaño y el SHA-256. Si hay cambios sin confirmar en HEAD, avisa de que no se incluyen.
+
+El ZIP no incluye MCP Adapter: el sitio debe tenerlo instalado y activo, desde **Plugins → Añadir nuevo** o con su ZIP oficial de `https://downloads.wordpress.org/plugin/mcp-adapter.<versión>.zip`. `dist/` está en `.gitignore`.
+
 ## Mantener código y documentación alineados
 
 Al añadir o cambiar una herramienta:
@@ -122,5 +136,6 @@ Al añadir o cambiar una herramienta:
 3. Ejecuta las pruebas pertinentes y vuelve a generar la referencia.
 4. Actualiza los totales del README y las notas de comportamiento, permisos o dependencias que hayan cambiado.
 5. Añade la entrada de changelog correspondiente y verifica los enlaces relativos.
+6. Si es una versión nueva, actualiza la cabecera `Version` y `RENOVA_MCP_VERSION` a la vez; `scripts/build-zip.sh` se niega a empaquetar si no coinciden.
 
 Los ejemplos de conexión describen el protocolo que sirve este código. Si cambia un cliente externo, revisa sus plantillas por separado y comprueba la compatibilidad de su formato antes de anunciarlas como verificadas.

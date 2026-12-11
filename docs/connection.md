@@ -7,7 +7,11 @@
 Renova necesita el plugin oficial **[MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) 0.7.3 o posterior**, que ya no viaja dentro de este repositorio:
 
 1. En **Plugins → Añadir nuevo**, busca **MCP Adapter** (autor WordPress.org), instálalo y actívalo. También puedes usar `wp plugin install mcp-adapter --activate`.
-2. Copia la carpeta de Renova a `wp-content/plugins/renova-mcp/` por ZIP, SFTP o Git y activa **Renova MCP Control**. No hace falta Composer ni ninguna carpeta `vendor/`.
+2. Instala Renova de una de estas formas y activa **Renova MCP Control**:
+   - **ZIP:** en **Plugins → Añadir nuevo → Subir plugin**, elige `renova-mcp-<versión>.zip`, generado con [`scripts/build-zip.sh`](development.md#generar-el-zip-de-instalación). Al subir un ZIP con un plugin ya instalado, WordPress ofrece **Reemplazar la versión actual por la subida**; los ajustes, tokens y actividad se conservan porque están en la base de datos.
+   - **SFTP o Git:** copia la carpeta a `wp-content/plugins/renova-mcp/`.
+
+   No hace falta Composer ni ninguna carpeta `vendor/`.
 
 La cabecera `Requires Plugins: mcp-adapter` impide activar Renova mientras falte MCP Adapter. Esa comprobación de WordPress solo se hace al activar: si Renova ya estaba activo y falta el adaptador, o su versión es anterior a 0.7.3, el endpoint MCP deja de existir y el escritorio muestra un aviso con el enlace al plugin. Por eso, **al actualizar desde 1.4.x instala y activa MCP Adapter antes de desplegar la versión 1.5.0**. Mantén MCP Adapter actualizado desde **Plugins** como cualquier otro plugin.
 

@@ -25,7 +25,7 @@ Versión documentada: **1.5.0**. Construido sobre la Abilities API de WordPress 
 ## Instalación rápida
 
 1. En **Plugins → Añadir nuevo**, instala y activa **MCP Adapter** (autor WordPress.org).
-2. Copia el repositorio completo a `wp-content/plugins/renova-mcp/` y activa **Renova MCP Control** en **Plugins**.
+2. Sube el ZIP de instalación en **Plugins → Añadir nuevo → Subir plugin**, o copia el repositorio a `wp-content/plugins/renova-mcp/`, y activa **Renova MCP Control**. El ZIP se genera con `bash scripts/build-zip.sh`.
 3. Abre **Renova MCP → Tokens** y crea un token con los grupos, modo de lectura y caducidad que necesite tu cliente. Copia el valor mostrado una sola vez.
 4. En **Renova MCP → Conexión**, copia la URL calculada para tu instalación y configura el cliente con transporte HTTP y `Authorization: Bearer TU_TOKEN`.
 5. Inicia la conexión y comprueba las herramientas que devuelve `tools/list`.
@@ -76,9 +76,10 @@ Antes de automatizar escrituras, revisa las [notas de comportamiento](docs/behav
 ## Desarrollo
 
 ```bash
-bash tests/run.sh
+bash tests/run.sh            # pruebas de extremo a extremo
+bash scripts/build-zip.sh     # ZIP de instalación en dist/
 ```
 
 La suite crea un WordPress desechable con SQLite e instala MCP Adapter desde WordPress.org. Valida las 117 herramientas en las dos versiones del protocolo y comprueba MCP 2025 y 2026-07-28, Bearer y Basic, alcances, OAuth, límites, actividad y el comportamiento sin el adaptador. Requiere PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl` y `unzip`. La integración continua se ejecuta en pull requests y en pushes a `main`, con PHP 7.4, 8.3 y 8.5.
 
-Consulta la [guía de desarrollo](docs/development.md) para regenerar el catálogo desde el código y conocer el alcance de las pruebas. Licencia **GPL-2.0-or-later**; véase [LICENSE](LICENSE). Los iconos administrativos se incluyen localmente bajo la [licencia de Lucide](assets/LUCIDE-LICENSE).
+Consulta la [guía de desarrollo](docs/development.md) para regenerar el catálogo desde el código, generar el ZIP y conocer el alcance de las pruebas. Licencia **GPL-2.0-or-later**; véase [LICENSE](LICENSE). Los iconos administrativos se incluyen localmente bajo la [licencia de Lucide](assets/LUCIDE-LICENSE).

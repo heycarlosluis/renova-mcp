@@ -23,14 +23,21 @@ deja de existir hasta que se instale.
   2026-07-28, junto a `initialize`.
 - **Aviso sin adaptador**: si MCP Adapter falta o es anterior a 0.7.3, el escritorio lo
   indica con un enlace a su ficha y Renova no registra el servidor, sin errores fatales.
+- **`run-update` reactiva el plugin**: WordPress desactiva un plugin activo al actualizarlo
+  fuera del panel, y antes quedaba desactivado. Ahora se reactiva al terminar, como hace el
+  panel, y la respuesta indica `reactivated`. Evita que actualizar MCP Adapter desde
+  Renova detenga el servidor MCP.
 - **Compatibilidad**: `Tested up to: 7.2`.
 - **Pruebas**: `tests/run.sh` instala MCP Adapter desde WordPress.org y valida las 117
   herramientas en ambas versiones del protocolo (`tests/catalog.php`). También prueba MCP
   2026-07-28 de extremo a extremo, que Renova no se activa sin el adaptador y el
   comportamiento cuando se desactiva. La integración continua usa `actions/checkout` v7
   y añade PHP 8.5.
-- **Documentación**: README y guías de conexión, seguridad y desarrollo actualizadas para
-  la instalación con MCP Adapter y el protocolo 2026-07-28. Incluye además la revisión
+- **ZIP de instalación**: `scripts/build-zip.sh` genera `renova-mcp-<versión>.zip` desde Git,
+  sin archivos de desarrollo (`.gitattributes`), y verifica versión, contenido y sintaxis.
+- **Documentación**: README y guías de conexión, seguridad, comportamiento y desarrollo
+  actualizadas para la instalación con MCP Adapter, la subida por ZIP y el protocolo
+  2026-07-28. Incluye además la revisión
   de la documentación de 1.4.0: referencia completa de las 117 herramientas con
   catálogo JSON, generador y comprobación de sincronización en GitHub Actions, y
   precisiones de uso.

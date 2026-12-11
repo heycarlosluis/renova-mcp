@@ -51,9 +51,11 @@ Las seis herramientas de menús trabajan con los **menús clásicos de WordPress
 
 `flush-cache` llama a `wp_cache_flush()`: vacía la caché de objetos de WordPress. No equivale a purgar todas las cachés de página, hosting o CDN.
 
-`check-updates` consulta actualizaciones del núcleo, plugins y temas y refresca los datos de comprobación de WordPress. **`run-update` solo actualiza plugins o temas**, con `type: "plugin"` o `"theme"`; no actualiza el núcleo. Para plugins utiliza la ruta completa obtenida de `list-plugins`; para temas, su `stylesheet`.
+`check-updates` consulta actualizaciones del núcleo, plugins y temas y refresca los datos de comprobación de WordPress. **`run-update` solo actualiza plugins o temas**, con `type: "plugin"` o `"theme"`; no actualiza el núcleo. Para plugins utiliza la ruta completa obtenida de `list-plugins`; para temas, su `stylesheet`. WordPress desactiva un plugin activo mientras lo actualiza; `run-update` lo **reactiva** al terminar, igual que el panel de WordPress, sin ejecutar su rutina de activación. La respuesta incluye `reactivated` cuando el plugin estaba activo; si es `false`, actívalo desde el escritorio. Un plugin inactivo sigue inactivo.
 
 `install-plugin` descarga desde WordPress.org por slug y admite `activate`; no instala un ZIP arbitrario. Activar, desactivar y eliminar plugins acepta la ruta o una carpeta que el plugin pueda resolver. `delete-plugin` desactiva primero el plugin si está activo y comprueba el sistema de archivos. No existen herramientas específicas para instalar o borrar temas.
+
+**No desactives ni elimines MCP Adapter (`mcp-adapter/mcp-adapter.php`) desde Renova.** Es el plugin que sirve el endpoint MCP: `deactivate-plugin`, `delete-plugin` o un cambio equivalente cortan la conexión con el cliente, y habrá que reactivarlo desde el escritorio de WordPress. Sí puede actualizarse con `run-update` y la ruta `mcp-adapter/mcp-adapter.php`, porque queda reactivado al terminar; aun así, es más prudente actualizarlo desde el escritorio y volver a conectar el cliente después.
 
 ## Límites de listados
 
