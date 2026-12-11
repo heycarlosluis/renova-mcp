@@ -2,8 +2,26 @@
 
 Todas las versiones notables de **Renova MCP Control**.
 
-## Sin publicar
+## 1.5.1
 
+Corrige las herramientas de ACF que fallaron al probar 1.5.0 en producción y publica el
+proyecto como código abierto. Se actualiza reemplazando el plugin. MCP Adapter no cambia
+y el resto de herramientas se comporta igual.
+
+- **`acf-export-field-group` funciona**: llamaba a `acf_export_field_group()`, que no
+  existe en ACF, y siempre devolvía «no está disponible». Ahora une el grupo y sus campos
+  y usa `acf_prepare_field_group_for_export()`, como la herramienta de exportación de ACF.
+  El resultado no lleva IDs del sitio y se puede importar con `acf-create-field-group`.
+- **`acf-get-field-group` incluye los campos**: devolvía `fields` vacío porque ACF los
+  guarda aparte del grupo.
+- **Búsqueda por slug**: `acf-get-post-type`, `acf-get-taxonomy` y sus exportadores
+  aceptan el slug (`artista`), como ya decía su descripción. Antes solo respondían a la
+  key interna o al ID.
+- **`acf-save-post-type` y `acf-save-taxonomy` generan la key al crear**: ACF solo la
+  genera desde su pantalla, así que se creaban CPT y taxonomías sin key, imposibles de
+  consultar por ella. Además, ya no crean un duplicado si el slug existe.
+- **Pruebas**: `tests/acf.php` ejecuta las herramientas de definiciones con ACF real y se
+  incluye en `tests/run.sh` (114 comprobaciones).
 - **Código abierto**: `LICENSE` contiene el texto completo de la GPL-2.0, que GitHub
   reconoce. Añade también:
   - en el README, la sección «Código abierto» con lo que permite la licencia;
@@ -14,6 +32,8 @@ Todas las versiones notables de **Renova MCP Control**.
 - **Protección del repositorio**: el workflow «Secretos» analiza todo el historial con
   gitleaks en cada push y pull request. Dependabot mantiene las acciones de GitHub al día y
   `.gitignore` excluye credenciales, `wp-config.php`, volcados SQL y archivos `.env`.
+- **Documentación**: comportamiento de ACF y diagnóstico de los `503` por concurrencia,
+  que proceden del hosting y no del plugin.
 
 ## 1.5.0
 

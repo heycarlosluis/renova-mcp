@@ -1,6 +1,6 @@
 # Referencia de herramientas
 
-Catálogo completo de Renova MCP Control 1.5.0: **117 herramientas**.
+Catálogo completo de Renova MCP Control 1.5.1: **117 herramientas**.
 
 Generado desde las abilities registradas por [scripts/generate-tool-reference.php](../scripts/generate-tool-reference.php). No editar a mano. Los parámetros, valores predeterminados y anotaciones reflejan el registro; consulta las [notas de comportamiento](behavior.md) para las condiciones adicionales de ejecución.
 
@@ -905,7 +905,7 @@ Sin parámetros; envía `arguments: {}`.
 
 ### `renova-mcp-acf-get-field-group`
 
-Devuelve un grupo de campos por su clave (key) o ID. Envuelve acf_get_field_group().
+Devuelve un grupo de campos por su clave (key) o ID, incluidos sus campos en "fields". Envuelve acf_get_field_group() + acf_get_fields().
 
 Ability: `renova-mcp/acf-get-field-group`. [Implementación](../includes/class-acf-abilities.php).
 
@@ -965,7 +965,7 @@ Anotaciones: `readOnlyHint=false`, `destructiveHint=true`, `idempotentHint=true`
 
 ### `renova-mcp-acf-export-field-group`
 
-Exporta un grupo de campos a un array portable (apto para crear el mismo grupo en otro sitio). Envuelve acf_export_field_group().
+Exporta un grupo de campos con sus campos a un array portable, sin IDs del sitio (apto para crear el mismo grupo en otro sitio con acf-create-field-group). Envuelve acf_prepare_field_group_for_export().
 
 Ability: `renova-mcp/acf-export-field-group`. [Implementación](../includes/class-acf-abilities.php).
 
@@ -987,7 +987,7 @@ Sin parámetros; envía `arguments: {}`.
 
 ### `renova-mcp-acf-get-post-type`
 
-Devuelve la definición completa de un CPT de ACF por su key (ej. "post_type_abc123"), ID o slug. Envuelve acf_get_post_type().
+Devuelve la definición completa de un CPT de ACF por su key (ej. "post_type_abc123"), ID o slug (ej. "artista"). Envuelve acf_get_post_type().
 
 Ability: `renova-mcp/acf-get-post-type`. [Implementación](../includes/class-acf-types-abilities.php).
 
@@ -999,7 +999,7 @@ Anotaciones: `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=false
 
 ### `renova-mcp-acf-save-post-type`
 
-Crea un nuevo CPT o actualiza uno existente. Para crear, indica al menos "post_type" (slug) y "title". Para actualizar, incluye también su "key" y/o "ID". Envuelve acf_update_post_type().
+Crea un nuevo CPT o actualiza uno existente. Para crear, indica al menos "post_type" (slug) y "title"; la key se genera si no la indicas y no se crea un segundo CPT con el mismo slug. Para actualizar, incluye también su "key" y/o "ID". Envuelve acf_update_post_type().
 
 Ability: `renova-mcp/acf-save-post-type`. [Implementación](../includes/class-acf-types-abilities.php).
 
@@ -1031,7 +1031,7 @@ Anotaciones: `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=false
 
 | Parámetro | Tipo | Obligatorio | Predeterminado | Descripción |
 | --- | --- | --- | --- | --- |
-| `id` | string / integer | Sí | — | Key o ID del CPT. |
+| `id` | string / integer | Sí | — | Key, ID o slug del CPT. |
 
 ### `renova-mcp-acf-list-taxonomies`
 
@@ -1045,7 +1045,7 @@ Sin parámetros; envía `arguments: {}`.
 
 ### `renova-mcp-acf-get-taxonomy`
 
-Devuelve la definición completa de una taxonomía de ACF por su key (ej. "taxonomy_abc123"), ID o slug. Envuelve acf_get_taxonomy().
+Devuelve la definición completa de una taxonomía de ACF por su key (ej. "taxonomy_abc123"), ID o slug (ej. "estilo"). Envuelve acf_get_taxonomy().
 
 Ability: `renova-mcp/acf-get-taxonomy`. [Implementación](../includes/class-acf-types-abilities.php).
 
@@ -1057,7 +1057,7 @@ Anotaciones: `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=false
 
 ### `renova-mcp-acf-save-taxonomy`
 
-Crea una nueva taxonomía o actualiza una existente. Para crear, indica al menos "taxonomy" (slug), "title" y "object_type" (array de post types asociados). Para actualizar, incluye su "key" y/o "ID". Envuelve acf_update_taxonomy().
+Crea una nueva taxonomía o actualiza una existente. Para crear, indica al menos "taxonomy" (slug), "title" y "object_type" (array de post types asociados); la key se genera si no la indicas y no se crea una segunda taxonomía con el mismo slug. Para actualizar, incluye su "key" y/o "ID". Envuelve acf_update_taxonomy().
 
 Ability: `renova-mcp/acf-save-taxonomy`. [Implementación](../includes/class-acf-types-abilities.php).
 
@@ -1089,7 +1089,7 @@ Anotaciones: `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=false
 
 | Parámetro | Tipo | Obligatorio | Predeterminado | Descripción |
 | --- | --- | --- | --- | --- |
-| `id` | string / integer | Sí | — | Key o ID de la taxonomía. |
+| `id` | string / integer | Sí | — | Key, ID o slug de la taxonomía. |
 
 <a id="elementor"></a>
 

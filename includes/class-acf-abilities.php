@@ -357,7 +357,7 @@ class Acf_Abilities {
 			'renova-mcp/acf-get-field-group',
 			array(
 				'label'               => __( 'ACF: obtener grupo de campos', 'renova-mcp' ),
-				'description'         => __( 'Devuelve un grupo de campos por su clave (key) o ID. Envuelve acf_get_field_group().', 'renova-mcp' ),
+				'description'         => __( 'Devuelve un grupo de campos por su clave (key) o ID, incluidos sus campos en "fields". Envuelve acf_get_field_group() + acf_get_fields().', 'renova-mcp' ),
 				'category'            => Abilities::CATEGORY,
 				'input_schema'        => array(
 					'type'       => 'object',
@@ -490,12 +490,12 @@ class Acf_Abilities {
 			)
 		);
 
-		// acf_export_field_group ---------------------------------------------------
+		// acf-export-field-group -------------------------------------------------
 		wp_register_ability(
 			'renova-mcp/acf-export-field-group',
 			array(
 				'label'               => __( 'ACF: exportar grupo de campos', 'renova-mcp' ),
-				'description'         => __( 'Exporta un grupo de campos a un array portable (apto para crear el mismo grupo en otro sitio). Envuelve acf_export_field_group().', 'renova-mcp' ),
+				'description'         => __( 'Exporta un grupo de campos con sus campos a un array portable, sin IDs del sitio (apto para crear el mismo grupo en otro sitio con acf-create-field-group). Envuelve acf_prepare_field_group_for_export().', 'renova-mcp' ),
 				'category'            => Abilities::CATEGORY,
 				'input_schema'        => array(
 					'type'       => 'object',
@@ -709,6 +709,9 @@ class Acf_Abilities {
 		if ( ! $group ) {
 			return new \WP_Error( 'renova_mcp_acf_group_not_found', 'No se encontró el grupo de campos.' );
 		}
+		// ACF guarda los campos aparte del grupo: se añaden para devolverlo completo.
+		$fields          = acf_get_fields( $group );
+		$group['fields'] = is_array( $fields ) ? $fields : array();
 		return array( 'field_group' => $group );
 	}
 
@@ -788,14 +791,18 @@ class Acf_Abilities {
 		if ( $g ) {
 			return $g;
 		}
-		if ( ! function_exists( 'acf_export_field_group' ) ) {
-			return new \WP_Error( 'renova_mcp_acf_unsupported', 'acf_export_field_group no está disponible.' );
+		// ACF no tiene acf_export_field_group(): su herramienta de exportación usa
+		// acf_prepare_field_group_for_export() sobre el grupo con sus campos.
+		if ( ! function_exists( 'acf_prepare_field_group_for_export' ) ) {
+			return new \WP_Error( 'renova_mcp_acf_unsupported', 'acf_prepare_field_group_for_export no está disponible.' );
 		}
 		$group = acf_get_field_group( $input['id'] );
 		if ( ! $group ) {
 			return new \WP_Error( 'renova_mcp_acf_group_not_found', 'No se encontró el grupo de campos.' );
 		}
-		$export = acf_export_field_group( $group );
+		$fields          = acf_get_fields( $group );
+		$group['fields'] = is_array( $fields ) ? $fields : array();
+		$export          = acf_prepare_field_group_for_export( $group );
 		return array( 'field_group' => $export );
 	}
 }
