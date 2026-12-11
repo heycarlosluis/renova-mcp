@@ -6,7 +6,7 @@
 
 Todas las herramientas de Renova exigen **`current_user_can('manage_options')`**. La autorización efectiva combina la capacidad del usuario, disponibilidad de la integración, grupo habilitado, modo solo lectura global y alcance de la credencial. Los filtros se aplican antes del callback de permisos original de la ability.
 
-El servidor MCP por defecto del adaptador se desactiva con `mcp_adapter_create_default_server=false`: no se ofrece su catálogo genérico de descubrimiento/ejecución. El servidor de Renova se identifica como `renova-mcp-server` y usa el espacio REST `renova-mcp/v1`.
+El servidor MCP por defecto del plugin MCP Adapter se desactiva con `mcp_adapter_create_default_server=false`: no se ofrece su catálogo genérico de descubrimiento/ejecución, aunque el adaptador registre sus propias abilities. Renova solo crea su servidor si MCP Adapter 0.7.3 o posterior está activo. El servidor de Renova se identifica como `renova-mcp-server` y usa el espacio REST `renova-mcp/v1`.
 
 Los grupos se gestionan en **Herramientas y seguridad**. Los de ACF, Elementor y Rank Math permanecen fuera de MCP cuando falta su dependencia; las abilities siguen registradas internamente. Un token limitado tampoco ve en `tools/list` lo que no puede ejecutar. Tras cambiar plugins o ajustes, vuelve a conectar o refresca las herramientas del cliente.
 
@@ -64,7 +64,7 @@ La respuesta al exceder este límite es `429`, código `renova_mcp_rate_limited`
 
 ## Registro de actividad
 
-La pestaña **Actividad** muestra las últimas **100 entradas**. Se almacenan las inicializaciones MCP y las llamadas `tools/call` observadas por el adaptador, así como intentos con tokens reconocidos como Renova pero inválidos, caducados o revocados. No es un registro exhaustivo de todo el tráfico REST, inicios de sesión de WordPress o métodos MCP.
+La pestaña **Actividad** muestra las últimas **100 entradas**. Se almacenan las conexiones MCP (`initialize` en MCP 2025 y `server/discover` en MCP 2026-07-28) y las llamadas `tools/call` observadas por el adaptador, así como intentos con tokens reconocidos como Renova pero inválidos, caducados o revocados. No es un registro exhaustivo de todo el tráfico REST, inicios de sesión de WordPress o métodos MCP.
 
 Cada fila incluye fecha UTC, usuario, token, tipo de autenticación, método, herramienta, estado, duración, IP y detalle resumido. Para resumir argumentos:
 
@@ -102,4 +102,4 @@ El prefijo de tabla es el de la instalación, no necesariamente `wp_`.
 
 El evento **`renova_mcp_prune`** se programa diariamente, con primera ejecución prevista una hora después. Elimina tokens vencidos, actividad anterior a la retención y clientes de más de un día sin tokens asociados. Depende de que WP-Cron se ejecute; no asegura eliminación al segundo exacto de caducidad. La validación del token comprueba su vigencia aunque todavía no haya pasado la limpieza.
 
-**Desactivar** conserva los datos y cancela el evento de limpieza. **Desinstalar** mediante WordPress elimina las dos tablas, las tres opciones propias, todas las copias `_renova_elementor_backup` y el evento. No borra el contenido creado, las modificaciones hechas mediante herramientas ni las contraseñas de aplicación de WordPress. El desinstalador no recorre los transients ni el almacenamiento de sesiones del adaptador; no debe describirse como una eliminación inmediata de todo rastro temporal.
+**Desactivar** conserva los datos y cancela el evento de limpieza. **Desinstalar** mediante WordPress elimina las dos tablas, las tres opciones propias, todas las copias `_renova_elementor_backup` y el evento. No borra el contenido creado, las modificaciones hechas mediante herramientas ni las contraseñas de aplicación de WordPress. El desinstalador no recorre los transients ni el almacenamiento de sesiones del adaptador; no debe describirse como una eliminación inmediata de todo rastro temporal. MCP Adapter es un plugin aparte: desinstalar Renova no lo elimina, y desinstalarlo es una decisión independiente si ningún otro plugin lo usa.

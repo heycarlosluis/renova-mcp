@@ -1024,6 +1024,12 @@ class Site_Abilities {
 
 		$skin = new \Automatic_Upgrader_Skin();
 
+		// WordPress desactiva un plugin activo antes de actualizarlo y, fuera del
+		// panel, no lo reactiva. Se anota su estado para restaurarlo después; así
+		// actualizar MCP Adapter, o cualquier otro plugin, no lo deja desactivado.
+		$was_active   = 'plugin' === $type && is_plugin_active( $target );
+		$network_wide = $was_active && is_multisite() && is_plugin_active_for_network( $target );
+
 		if ( 'plugin' === $type ) {
 			wp_update_plugins();
 			$upgrader = new \Plugin_Upgrader( $skin );
@@ -1037,17 +1043,50 @@ class Site_Abilities {
 		}
 
 		if ( is_wp_error( $result ) ) {
+			self::reactivate_plugin( $target, $was_active, $network_wide );
 			return $result;
 		}
 		if ( false === $result || null === $result ) {
+			self::reactivate_plugin( $target, $was_active, $network_wide );
 			return new \WP_Error( 'renova_mcp_update_failed', 'No se pudo completar la actualización.', $skin->get_errors() );
 		}
-		return array(
+
+		$response = array(
 			'success' => true,
 			'type'    => $type,
 			'target'  => $target,
 			'message' => 'Actualización completada.',
 		);
+
+		if ( $was_active ) {
+			$reactivated             = self::reactivate_plugin( $target, true, $network_wide );
+			$response['reactivated'] = $reactivated;
+			if ( ! $reactivated ) {
+				$response['message'] = 'Actualización completada, pero el plugin no se pudo reactivar. Actívalo desde el escritorio.';
+			}
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Reactiva un plugin que estaba activo antes de actualizarlo, como hace el
+	 * panel de WordPress tras una actualización (activación silenciosa).
+	 *
+	 * @param string $plugin       Ruta del plugin.
+	 * @param bool   $was_active   Si estaba activo antes de la actualización.
+	 * @param bool   $network_wide Si estaba activo en toda la red.
+	 * @return bool Si el plugin queda activo.
+	 */
+	private static function reactivate_plugin( $plugin, $was_active, $network_wide ) {
+		if ( ! $was_active ) {
+			return false;
+		}
+		if ( is_plugin_active( $plugin ) ) {
+			return true;
+		}
+
+		return ! is_wp_error( activate_plugin( $plugin, '', $network_wide, true ) );
 	}
 
 	/**

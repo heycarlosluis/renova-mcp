@@ -3,10 +3,11 @@
  * Plugin Name:       Renova MCP Control
  * Plugin URI:        https://github.com/heycarlosluis/renova-mcp
  * Description:       Servidor MCP para control total de WordPress (plugins, temas, contenido, CPT y taxonomías vía ACF, términos, meta, opciones, usuarios, medios, menús, comentarios, utilidades de sitio, Elementor/Elementor Pro y Rank Math SEO) vía la Abilities API + WordPress MCP Adapter.
- * Version:           1.4.0
+ * Version:           1.5.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
- * Tested up to:      7.1
+ * Tested up to:      7.2
+ * Requires Plugins:  mcp-adapter
  * Author:            heycarlosluis
  * Author URI:        https://heycarlosluis.me
  * License:           GPL-2.0-or-later
@@ -20,7 +21,8 @@ namespace Renova\MCP;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RENOVA_MCP_VERSION', '1.4.0' );
+define( 'RENOVA_MCP_VERSION', '1.5.0' );
+define( 'RENOVA_MCP_ADAPTER_MIN_VERSION', '0.7.3' );
 define( 'RENOVA_MCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RENOVA_MCP_URL', plugin_dir_url( __FILE__ ) );
 define( 'RENOVA_MCP_SERVER_ID', 'renova-mcp-server' );
@@ -28,14 +30,9 @@ define( 'RENOVA_MCP_ROUTE_NAMESPACE', 'renova-mcp/v1' );
 define( 'RENOVA_MCP_ROUTE', 'mcp' );
 
 /*
- * Carga la librería MCP Adapter (Jetpack Autoloader) y las clases del plugin.
- * El vendor/ viaja en el repositorio para que el despliegue por Git en Hostinger
- * disponga de las dependencias sin necesidad de ejecutar Composer en el servidor.
+ * Clases del plugin. MCP Adapter no viaja con Renova: es el plugin oficial
+ * `mcp-adapter` de WordPress.org, declarado en `Requires Plugins`.
  */
-$renova_mcp_autoload = RENOVA_MCP_DIR . 'vendor/autoload_packages.php';
-if ( is_readable( $renova_mcp_autoload ) ) {
-	require_once $renova_mcp_autoload;
-}
 require_once RENOVA_MCP_DIR . 'includes/class-abilities.php';
 require_once RENOVA_MCP_DIR . 'includes/class-acf-abilities.php';
 require_once RENOVA_MCP_DIR . 'includes/class-acf-types-abilities.php';
@@ -67,18 +64,34 @@ OAuth::register();
 register_deactivation_hook( __FILE__, array( Store::class, 'unschedule' ) );
 
 /**
- * Inicializa el MCP Adapter. Su instancia engancha la creación de servidores
- * en el hook `mcp_adapter_init` durante `rest_api_init` (o `init` en WP-CLI).
+ * Comprueba que el plugin MCP Adapter está activo y es compatible. El propio
+ * plugin inicializa el adaptador, que crea los servidores en el hook
+ * `mcp_adapter_init` durante `rest_api_init` (o `init` en WP-CLI).
  */
 add_action(
 	'plugins_loaded',
 	static function () {
-		if ( ! class_exists( '\WP\MCP\Core\McpAdapter' ) ) {
+		$version = defined( 'WP_MCP_VERSION' ) ? (string) WP_MCP_VERSION : '';
+
+		if ( ! class_exists( '\WP\MCP\Core\McpAdapter' ) || '' === $version || version_compare( $version, RENOVA_MCP_ADAPTER_MIN_VERSION, '<' ) ) {
 			add_action(
 				'admin_notices',
-				static function () {
-					echo '<div class="notice notice-error"><p><strong>Renova MCP:</strong> ';
-					esc_html_e( 'no se pudo cargar la librería MCP Adapter. Falta el directorio vendor/. Ejecuta "composer install" en wp-content/plugins/renova-mcp.', 'renova-mcp' );
+				static function () use ( $version ) {
+					if ( ! current_user_can( 'activate_plugins' ) ) {
+						return;
+					}
+
+					$message = '' === $version
+						/* translators: %s: versión mínima de MCP Adapter. */
+						? sprintf( __( 'el servidor MCP está detenido porque falta el plugin MCP Adapter (versión %s o posterior). Instálalo y actívalo desde WordPress.org.', 'renova-mcp' ), RENOVA_MCP_ADAPTER_MIN_VERSION )
+						/* translators: 1: versión instalada de MCP Adapter, 2: versión mínima. */
+						: sprintf( __( 'el servidor MCP está detenido porque MCP Adapter %1$s es demasiado antiguo. Actualízalo a la versión %2$s o posterior.', 'renova-mcp' ), $version, RENOVA_MCP_ADAPTER_MIN_VERSION );
+
+					echo '<div class="notice notice-error"><p><strong>Renova MCP:</strong> ' . esc_html( $message );
+					if ( current_user_can( 'install_plugins' ) ) {
+						$url = self_admin_url( 'plugin-install.php?tab=plugin-information&plugin=mcp-adapter' );
+						echo ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Ver MCP Adapter', 'renova-mcp' ) . '</a>';
+					}
 					echo '</p></div>';
 				}
 			);
@@ -88,7 +101,8 @@ add_action(
 		// Implementa una interfaz del adaptador: solo puede cargarse si este existe.
 		require_once RENOVA_MCP_DIR . 'includes/class-audit-observability-handler.php';
 
-		\WP\MCP\Core\McpAdapter::instance();
+		// Solo crea el servidor de Renova si el adaptador es compatible.
+		add_action( 'mcp_adapter_init', __NAMESPACE__ . '\\create_server' );
 	}
 );
 
@@ -130,23 +144,22 @@ Admin_Page::register();
  * Crea el servidor MCP exponiendo las abilities como herramientas (tools).
  *
  * Endpoint resultante: /wp-json/renova-mcp/v1/mcp
+ *
+ * @param \WP\MCP\Core\McpAdapter $adapter Adaptador MCP.
  */
-add_action(
-	'mcp_adapter_init',
-	static function ( $adapter ) {
-		$adapter->create_server(
-			RENOVA_MCP_SERVER_ID,
-			RENOVA_MCP_ROUTE_NAMESPACE,
-			RENOVA_MCP_ROUTE,
-			'Renova MCP Control',
-			'Control total de WordPress: plugins, temas, contenido (cualquier CPT), meta, opciones, campos ACF, registro de Custom Post Types y taxonomías vía ACF, términos, usuarios, biblioteca de medios, menús, comentarios, utilidades de sitio (permalinks, caché, actualizaciones), control completo de Elementor y Elementor Pro (árbol de elementos, plantillas y kit global) y de Rank Math SEO (meta SEO, schema, ajustes, redirecciones y monitor 404).',
-			RENOVA_MCP_VERSION,
-			array( \WP\MCP\Transport\HttpTransport::class ),
-			\WP\MCP\Infrastructure\ErrorHandling\ErrorLogMcpErrorHandler::class,
-			Audit_Observability_Handler::class,
-			// Solo los grupos activados cuyo plugin está presente y, en modo
-			// solo lectura, únicamente las herramientas de consulta.
-			Catalog::exposed_tool_ids()
-		);
-	}
-);
+function create_server( $adapter ) {
+	$adapter->create_server(
+		RENOVA_MCP_SERVER_ID,
+		RENOVA_MCP_ROUTE_NAMESPACE,
+		RENOVA_MCP_ROUTE,
+		'Renova MCP Control',
+		'Control total de WordPress: plugins, temas, contenido (cualquier CPT), meta, opciones, campos ACF, registro de Custom Post Types y taxonomías vía ACF, términos, usuarios, biblioteca de medios, menús, comentarios, utilidades de sitio (permalinks, caché, actualizaciones), control completo de Elementor y Elementor Pro (árbol de elementos, plantillas y kit global) y de Rank Math SEO (meta SEO, schema, ajustes, redirecciones y monitor 404).',
+		RENOVA_MCP_VERSION,
+		array( \WP\MCP\Transport\HttpTransport::class ),
+		\WP\MCP\Infrastructure\ErrorHandling\ErrorLogMcpErrorHandler::class,
+		Audit_Observability_Handler::class,
+		// Solo los grupos activados cuyo plugin está presente y, en modo
+		// solo lectura, únicamente las herramientas de consulta.
+		Catalog::exposed_tool_ids()
+	);
+}
