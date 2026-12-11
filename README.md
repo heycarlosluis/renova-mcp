@@ -2,7 +2,7 @@
 
 Plugin de WordPress que expone herramientas administrativas mediante **MCP (Model Context Protocol)**. Permite consultar y gestionar contenido, usuarios, medios, menús, comentarios, ajustes, plugins y temas desde un cliente MCP, con integraciones para **ACF**, **Elementor** y **Rank Math SEO**.
 
-Versión documentada: **1.5.0**. Construido sobre la Abilities API de WordPress y el plugin oficial [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/), que se instala aparte desde WordPress.org.
+Versión documentada: **1.5.1**. Construido sobre la Abilities API de WordPress y el plugin oficial [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/), que se instala aparte desde WordPress.org.
 
 ## Documentación
 
@@ -81,7 +81,7 @@ bash tests/run.sh            # pruebas de extremo a extremo
 bash scripts/build-zip.sh     # ZIP de instalación en dist/
 ```
 
-La suite crea un WordPress desechable con SQLite e instala MCP Adapter desde WordPress.org. Valida las 117 herramientas en las dos versiones del protocolo y comprueba MCP 2025 y 2026-07-28, Bearer y Basic, alcances, OAuth, límites, actividad y el comportamiento sin el adaptador. Requiere PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl` y `unzip`. La integración continua se ejecuta en pull requests y en pushes a `main`, con PHP 7.4, 8.3 y 8.5.
+La suite crea un WordPress desechable con SQLite e instala MCP Adapter y ACF desde WordPress.org. Valida las 117 herramientas en las dos versiones del protocolo y comprueba MCP 2025 y 2026-07-28, Bearer y Basic, alcances, OAuth, límites, actividad, el comportamiento sin el adaptador y las definiciones de ACF. Requiere PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl` y `unzip`. La integración continua se ejecuta en pull requests y en pushes a `main`, con PHP 7.4, 8.3 y 8.5.
 
 Consulta la [guía de desarrollo](docs/development.md) para regenerar el catálogo desde el código, generar el ZIP y conocer el alcance de las pruebas.
 

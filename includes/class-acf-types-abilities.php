@@ -76,6 +76,91 @@ class Acf_Types_Abilities {
 	}
 
 	/**
+	 * Busca un CPT de ACF por key, ID o slug. ACF solo resuelve key e ID; el
+	 * slug (ej. "artista") se busca entre los CPT registrados con ACF.
+	 *
+	 * @param int|string $id Key, ID o slug.
+	 * @return array|false
+	 */
+	private static function find_post_type( $id ) {
+		return self::find_item( $id, 'acf_get_post_type', 'acf_get_acf_post_types', 'post_type' );
+	}
+
+	/**
+	 * Busca una taxonomía de ACF por key, ID o slug.
+	 *
+	 * @param int|string $id Key, ID o slug.
+	 * @return array|false
+	 */
+	private static function find_taxonomy( $id ) {
+		return self::find_item( $id, 'acf_get_taxonomy', 'acf_get_acf_taxonomies', 'taxonomy' );
+	}
+
+	/**
+	 * Resuelve un elemento interno de ACF por key o ID y, si no existe, por slug.
+	 *
+	 * @param int|string $id         Key, ID o slug.
+	 * @param callable   $getter     Función de ACF que busca por key o ID.
+	 * @param callable   $lister     Función de ACF que lista los elementos.
+	 * @param string     $slug_field Campo que contiene el slug.
+	 * @return array|false
+	 */
+	private static function find_item( $id, $getter, $lister, $slug_field ) {
+		$item = call_user_func( $getter, $id );
+		if ( $item || ! is_string( $id ) || '' === $id || is_numeric( $id ) ) {
+			return $item;
+		}
+
+		foreach ( (array) call_user_func( $lister ) as $candidate ) {
+			if ( isset( $candidate[ $slug_field ] ) && $id === $candidate[ $slug_field ] ) {
+				// Se vuelve a leer por key o ID para obtener la definición completa.
+				$full = ! empty( $candidate['key'] ) ? call_user_func( $getter, $candidate['key'] ) : false;
+				if ( ! $full && ! empty( $candidate['ID'] ) ) {
+					$full = call_user_func( $getter, (int) $candidate['ID'] );
+				}
+				return $full ? $full : $candidate;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Prepara la definición de un CPT o taxonomía nuevos: ACF no genera la key
+	 * fuera de su pantalla de administración, y sin ella el elemento no puede
+	 * consultarse por key ni sincronizarse con Local JSON. También evita crear
+	 * un segundo elemento con un slug que ya usa otro.
+	 *
+	 * @param array  $item       Definición recibida.
+	 * @param string $slug_field Campo del slug ("post_type" o "taxonomy").
+	 * @param string $key_prefix Prefijo de la key ("post_type_" o "taxonomy_").
+	 * @param string $existing   Función que busca por slug.
+	 * @return array|\WP_Error
+	 */
+	private static function prepare_new( array $item, $slug_field, $key_prefix, $existing ) {
+		if ( ! empty( $item['key'] ) || ! empty( $item['ID'] ) ) {
+			return $item;
+		}
+
+		$found = call_user_func( array( __CLASS__, $existing ), (string) $item[ $slug_field ] );
+		if ( $found ) {
+			return new \WP_Error(
+				'renova_mcp_acf_slug_exists',
+				sprintf(
+					'Ya existe "%1$s" en ACF (key "%2$s", ID %3$d). Para modificarlo, incluye su "key" o "ID".',
+					$item[ $slug_field ],
+					isset( $found['key'] ) ? $found['key'] : '',
+					isset( $found['ID'] ) ? (int) $found['ID'] : 0
+				)
+			);
+		}
+
+		$item['key'] = uniqid( $key_prefix );
+
+		return $item;
+	}
+
+	/**
 	 * Registra todas las abilities.
 	 */
 	public static function register() {
@@ -101,7 +186,7 @@ class Acf_Types_Abilities {
 			'renova-mcp/acf-get-post-type',
 			array(
 				'label'               => __( 'ACF: obtener tipo de contenido', 'renova-mcp' ),
-				'description'         => __( 'Devuelve la definición completa de un CPT de ACF por su key (ej. "post_type_abc123"), ID o slug. Envuelve acf_get_post_type().', 'renova-mcp' ),
+				'description'         => __( 'Devuelve la definición completa de un CPT de ACF por su key (ej. "post_type_abc123"), ID o slug (ej. "artista"). Envuelve acf_get_post_type().', 'renova-mcp' ),
 				'category'            => Abilities::CATEGORY,
 				'input_schema'        => array(
 					'type'       => 'object',
@@ -124,7 +209,7 @@ class Acf_Types_Abilities {
 			'renova-mcp/acf-save-post-type',
 			array(
 				'label'               => __( 'ACF: crear o actualizar tipo de contenido', 'renova-mcp' ),
-				'description'         => __( 'Crea un nuevo CPT o actualiza uno existente. Para crear, indica al menos "post_type" (slug) y "title". Para actualizar, incluye también su "key" y/o "ID". Envuelve acf_update_post_type().', 'renova-mcp' ),
+				'description'         => __( 'Crea un nuevo CPT o actualiza uno existente. Para crear, indica al menos "post_type" (slug) y "title"; la key se genera si no la indicas y no se crea un segundo CPT con el mismo slug. Para actualizar, incluye también su "key" y/o "ID". Envuelve acf_update_post_type().', 'renova-mcp' ),
 				'category'            => Abilities::CATEGORY,
 				'input_schema'        => array(
 					'type'       => 'object',
@@ -189,7 +274,7 @@ class Acf_Types_Abilities {
 					'properties' => array(
 						'id' => array(
 							'type'        => array( 'string', 'integer' ),
-							'description' => __( 'Key o ID del CPT.', 'renova-mcp' ),
+							'description' => __( 'Key, ID o slug del CPT.', 'renova-mcp' ),
 						),
 					),
 					'required'   => array( 'id' ),
@@ -221,7 +306,7 @@ class Acf_Types_Abilities {
 			'renova-mcp/acf-get-taxonomy',
 			array(
 				'label'               => __( 'ACF: obtener taxonomía', 'renova-mcp' ),
-				'description'         => __( 'Devuelve la definición completa de una taxonomía de ACF por su key (ej. "taxonomy_abc123"), ID o slug. Envuelve acf_get_taxonomy().', 'renova-mcp' ),
+				'description'         => __( 'Devuelve la definición completa de una taxonomía de ACF por su key (ej. "taxonomy_abc123"), ID o slug (ej. "estilo"). Envuelve acf_get_taxonomy().', 'renova-mcp' ),
 				'category'            => Abilities::CATEGORY,
 				'input_schema'        => array(
 					'type'       => 'object',
@@ -244,7 +329,7 @@ class Acf_Types_Abilities {
 			'renova-mcp/acf-save-taxonomy',
 			array(
 				'label'               => __( 'ACF: crear o actualizar taxonomía', 'renova-mcp' ),
-				'description'         => __( 'Crea una nueva taxonomía o actualiza una existente. Para crear, indica al menos "taxonomy" (slug), "title" y "object_type" (array de post types asociados). Para actualizar, incluye su "key" y/o "ID". Envuelve acf_update_taxonomy().', 'renova-mcp' ),
+				'description'         => __( 'Crea una nueva taxonomía o actualiza una existente. Para crear, indica al menos "taxonomy" (slug), "title" y "object_type" (array de post types asociados); la key se genera si no la indicas y no se crea una segunda taxonomía con el mismo slug. Para actualizar, incluye su "key" y/o "ID". Envuelve acf_update_taxonomy().', 'renova-mcp' ),
 				'category'            => Abilities::CATEGORY,
 				'input_schema'        => array(
 					'type'       => 'object',
@@ -309,7 +394,7 @@ class Acf_Types_Abilities {
 					'properties' => array(
 						'id' => array(
 							'type'        => array( 'string', 'integer' ),
-							'description' => __( 'Key o ID de la taxonomía.', 'renova-mcp' ),
+							'description' => __( 'Key, ID o slug de la taxonomía.', 'renova-mcp' ),
 						),
 					),
 					'required'   => array( 'id' ),
@@ -359,7 +444,7 @@ class Acf_Types_Abilities {
 		if ( $g ) {
 			return $g;
 		}
-		$pt = acf_get_post_type( $input['id'] );
+		$pt = self::find_post_type( $input['id'] );
 		if ( ! $pt ) {
 			return new \WP_Error( 'renova_mcp_acf_post_type_not_found', 'No se encontró el tipo de contenido (CPT) indicado.' );
 		}
@@ -378,6 +463,10 @@ class Acf_Types_Abilities {
 		$pt = (array) $input['post_type'];
 		if ( empty( $pt['post_type'] ) && empty( $pt['key'] ) && empty( $pt['ID'] ) ) {
 			return new \WP_Error( 'renova_mcp_acf_post_type_invalid', 'Indica al menos "post_type" (slug) para crear, o "key"/"ID" para actualizar.' );
+		}
+		$pt = self::prepare_new( $pt, 'post_type', 'post_type_', 'find_post_type' );
+		if ( is_wp_error( $pt ) ) {
+			return $pt;
 		}
 		$result = acf_update_post_type( $pt );
 		if ( ! $result || empty( $result['ID'] ) ) {
@@ -414,7 +503,7 @@ class Acf_Types_Abilities {
 		if ( $g ) {
 			return $g;
 		}
-		$pt = acf_get_post_type( $input['id'] );
+		$pt = self::find_post_type( $input['id'] );
 		if ( ! $pt ) {
 			return new \WP_Error( 'renova_mcp_acf_post_type_not_found', 'No se encontró el tipo de contenido (CPT) indicado.' );
 		}
@@ -460,7 +549,7 @@ class Acf_Types_Abilities {
 		if ( $g ) {
 			return $g;
 		}
-		$tax = acf_get_taxonomy( $input['id'] );
+		$tax = self::find_taxonomy( $input['id'] );
 		if ( ! $tax ) {
 			return new \WP_Error( 'renova_mcp_acf_taxonomy_not_found', 'No se encontró la taxonomía indicada.' );
 		}
@@ -479,6 +568,10 @@ class Acf_Types_Abilities {
 		$tax = (array) $input['taxonomy'];
 		if ( empty( $tax['taxonomy'] ) && empty( $tax['key'] ) && empty( $tax['ID'] ) ) {
 			return new \WP_Error( 'renova_mcp_acf_taxonomy_invalid', 'Indica al menos "taxonomy" (slug) para crear, o "key"/"ID" para actualizar.' );
+		}
+		$tax = self::prepare_new( $tax, 'taxonomy', 'taxonomy_', 'find_taxonomy' );
+		if ( is_wp_error( $tax ) ) {
+			return $tax;
 		}
 		$result = acf_update_taxonomy( $tax );
 		if ( ! $result || empty( $result['ID'] ) ) {
@@ -515,7 +608,7 @@ class Acf_Types_Abilities {
 		if ( $g ) {
 			return $g;
 		}
-		$tax = acf_get_taxonomy( $input['id'] );
+		$tax = self::find_taxonomy( $input['id'] );
 		if ( ! $tax ) {
 			return new \WP_Error( 'renova_mcp_acf_taxonomy_not_found', 'No se encontró la taxonomía indicada.' );
 		}

@@ -4,7 +4,8 @@
 #
 # Monta un WordPress desechable sobre SQLite (sin Docker ni MySQL), instala el
 # plugin MCP Adapter de WordPress.org, activa Renova, crea credenciales y lanza
-# tests/catalog.php y tests/smoke.php contra él.
+# tests/catalog.php y tests/smoke.php contra él. Al final instala ACF y ejecuta
+# tests/acf.php.
 #
 # Requisitos: php (con sqlite3 y curl), wp-cli, curl y unzip.
 #
@@ -49,10 +50,12 @@ rm -rf "$WP_ROOT" "$WORK/wp-cli.log"
 [ -f "$WORK/cache/sqlite.zip" ] || curl -sSfL -o "$WORK/cache/sqlite.zip" https://downloads.wordpress.org/plugin/sqlite-database-integration.latest-stable.zip
 ADAPTER_ZIP="$WORK/cache/mcp-adapter.${ADAPTER_VERSION}.zip"
 [ -f "$ADAPTER_ZIP" ] || curl -sSfL -o "$ADAPTER_ZIP" "https://downloads.wordpress.org/plugin/mcp-adapter.${ADAPTER_VERSION}.zip"
+[ -f "$WORK/cache/acf.zip" ] || curl -sSfL -o "$WORK/cache/acf.zip" https://downloads.wordpress.org/plugin/advanced-custom-fields.latest-stable.zip
 unzip -q "$WORK/cache/wordpress.zip" -d "$WORK"
 mv "$WORK/wordpress" "$WP_ROOT"
 unzip -q "$WORK/cache/sqlite.zip" -d "$WP_ROOT/wp-content/plugins"
 unzip -q "$ADAPTER_ZIP" -d "$WP_ROOT/wp-content/plugins"
+unzip -q "$WORK/cache/acf.zip" -d "$WP_ROOT/wp-content/plugins"
 
 SQLITE_DIR="$WP_ROOT/wp-content/plugins/sqlite-database-integration"
 sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#${SQLITE_DIR}#" \
@@ -156,6 +159,11 @@ else
 	STATUS=1
 fi
 wpc plugin activate mcp-adapter >/dev/null
+
+echo
+echo "Integración con ACF"
+wpc plugin activate advanced-custom-fields >/dev/null || fail "No se pudo activar ACF"
+wpc --user=admin eval-file "$PLUGIN_DIR/tests/acf.php" || STATUS=1
 
 # Avisos de PHP registrados durante la prueba (se descartan los del phar de wp-cli).
 NOTICES="$(grep "PHP \(Fatal\|Parse\|Warning\|Notice\|Deprecated\)" "$WP_ROOT/wp-content/debug.log" 2>/dev/null | grep -v "phar://" | sed 's/^\[[^]]*\] //' | sort | uniq -c || true)"

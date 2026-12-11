@@ -163,6 +163,7 @@ curl -sS 'https://TU-DOMINIO/wp-json/renova-mcp/v1/mcp' \
 | `405` al abrir el endpoint en el navegador | Usar POST e inicializar MCP; GET no sirve como prueba. |
 | Herramienta de ACF, Elementor o Rank Math ausente | Plugin requerido presente, grupo habilitado y alcance de la credencial. Reconectar para refrescar el listado. |
 | `429` | Respetar `Retry-After` cuando se incluya y reducir la frecuencia; consultar el límite configurado. |
+| `503` con muchas llamadas simultáneas | No lo genera Renova (su límite responde `429`) ni MCP Adapter en las herramientas: es el servidor o el hosting al quedarse sin procesos PHP libres. Reducir la concurrencia del cliente o ampliar los procesos del plan. |
 | `404` de REST o descubrimiento OAuth | URL copiada del panel, plugin activo, reglas del servidor, enlaces permanentes y OAuth habilitado. |
 | Aviso de MCP Adapter ausente o antiguo, o `404` `rest_no_route` en el endpoint | Instalar y activar el plugin **MCP Adapter** 0.7.3 o posterior desde **Plugins**; el aviso enlaza a su ficha. |
 | Cambios de Elementor sin reflejarse visualmente | Revisar el árbol y CSS de la página; la caché de objetos, la de Elementor y la del hosting/CDN son distintas. |

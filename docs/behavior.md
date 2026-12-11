@@ -2,7 +2,7 @@
 
 [Inicio](../README.md) · [Referencia completa](tools.md) · [Esquemas JSON](tools.json)
 
-Estas notas complementan los parámetros registrados de las 117 herramientas en la versión **1.5.0**. El catálogo se registra completo en la Abilities API, pero el servidor MCP publica únicamente los grupos disponibles y habilitados, filtrados por el modo de lectura y la credencial.
+Estas notas complementan los parámetros registrados de las 117 herramientas en la versión **1.5.1**. El catálogo se registra completo en la Abilities API, pero el servidor MCP publica únicamente los grupos disponibles y habilitados, filtrados por el modo de lectura y la credencial.
 
 ## Nombres, resultados y errores
 
@@ -83,9 +83,10 @@ El grupo `acf` se expone cuando están disponibles `get_field()` y `acf_get_fiel
 - `acf-get-field` aplica formato por defecto (`format_value=true`); su indicador `exists` es falso si ACF devuelve `false` o `null`, por lo que no distingue por sí solo un valor booleano falso de un campo ausente.
 - Las filas de repetidores se gestionan con `acf-add-row`, `acf-update-row` y `acf-delete-row`; el índice sigue la convención de ACF, normalmente desde **1**. El tipo de campo y su edición/licencia deben admitir repetidores.
 - `acf-create-field-group` importa una definición de grupo; `acf-update-field-group` llama a la actualización de la definición del grupo. No debe asumirse que actualizar el grupo importa recursivamente todas sus definiciones de campos.
-- La exportación de grupos exige que la instalación ofrezca `acf_export_field_group()`; si no está disponible devuelve un error de función no soportada. Que ACF esté activo no garantiza todas sus APIs.
+- `acf-get-field-group` devuelve el grupo con sus campos en `fields`, igual que `acf-get-fields-in-group`. `acf-export-field-group` hace lo mismo que la herramienta de exportación de ACF: une el grupo y sus campos y los pasa por `acf_prepare_field_group_for_export()`, que quita los IDs propios del sitio. El resultado puede crearse en otro sitio con `acf-create-field-group`. Que ACF esté activo no garantiza todas sus APIs: sin esa función, la exportación devuelve `renova_mcp_acf_unsupported`.
 - Las definiciones de CPT y taxonomías requieren la API de **ACF 6.1+**. El catálogo del grupo puede aparecer con ACF activo aunque esa API concreta no exista; las llamadas devuelven `renova_mcp_acf_types_inactive` cuando falta.
-- `acf-save-post-type` y `acf-save-taxonomy` reciben un objeto de definición. Para crear indican el slug (`post_type` o `taxonomy`); para actualizar identifican la definición mediante `key` o `ID`. Los exportadores de esas definiciones usan la función de preparación de ACF cuando existe y devuelven la definición sin preparar en caso contrario.
+- `acf-get-post-type`, `acf-get-taxonomy` y sus exportadores aceptan la **key** (`post_type_…`, `taxonomy_…`), el **ID** o el **slug** (`artista`, `estilo`). ACF solo busca por key e ID; el slug se resuelve entre los CPT y taxonomías registrados con ACF. Las herramientas de borrado solo aceptan key o ID, a propósito.
+- `acf-save-post-type` y `acf-save-taxonomy` reciben un objeto de definición. Para crear indican el slug (`post_type` o `taxonomy`). Si no traen `key`, se genera una (`post_type_…` o `taxonomy_…`), como hace la pantalla de ACF. Si el slug ya existe en ACF, devuelven `renova_mcp_acf_slug_exists` en lugar de crear un duplicado. Para actualizar identifican la definición mediante `key` o `ID`. Los exportadores usan la función de preparación de ACF cuando existe y devuelven la definición sin preparar en caso contrario.
 
 Las definiciones se guardan mediante ACF; su registro y disponibilidad efectiva siguen el ciclo de carga de ese plugin. No se crean herramientas adicionales por cada campo, CPT o taxonomía.
 
@@ -127,4 +128,4 @@ El grupo requiere `rank_math()`, `RANK_MATH_VERSION` o `RankMath\Helper`. La imp
 - `rankmath-update-redirection` cambia destino, código y estado; no edita patrones de origen. La actualización y el borrado operan directamente en la tabla.
 - `rankmath-clear-404-log` vacía por completo la tabla del monitor; no es un borrado selectivo ni una operación reversible.
 
-La compatibilidad funcional de estas integraciones requiere pruebas con las versiones instaladas de terceros. La suite incluida verifica el núcleo MCP en un WordPress sin ACF, Elementor ni Rank Math; no ejecuta estas 62 herramientas contra esos plugins.
+La compatibilidad funcional de estas integraciones requiere pruebas con las versiones instaladas de terceros. La suite incluida valida las 62 herramientas de integración como herramientas MCP y ejecuta las de definiciones de ACF (grupos, CPT y taxonomías) contra la versión estable de ACF de WordPress.org. Los valores de campos y repetidores de ACF, Elementor y Rank Math no se ejecutan contra esos plugins.

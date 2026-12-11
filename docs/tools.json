@@ -1,5 +1,5 @@
 {
-    "version": "1.5.0",
+    "version": "1.5.1",
     "tools": [
         {
             "ability": "renova-mcp/get-site-info",
@@ -926,7 +926,7 @@
             "name": "renova-mcp-acf-get-field-group",
             "group": "acf",
             "label": "ACF: obtener grupo de campos",
-            "description": "Devuelve un grupo de campos por su clave (key) o ID. Envuelve acf_get_field_group().",
+            "description": "Devuelve un grupo de campos por su clave (key) o ID, incluidos sus campos en \"fields\". Envuelve acf_get_field_group() + acf_get_fields().",
             "annotations": {
                 "readonly": true,
                 "destructive": null,
@@ -1075,7 +1075,7 @@
             "name": "renova-mcp-acf-export-field-group",
             "group": "acf",
             "label": "ACF: exportar grupo de campos",
-            "description": "Exporta un grupo de campos a un array portable (apto para crear el mismo grupo en otro sitio). Envuelve acf_export_field_group().",
+            "description": "Exporta un grupo de campos con sus campos a un array portable, sin IDs del sitio (apto para crear el mismo grupo en otro sitio con acf-create-field-group). Envuelve acf_prepare_field_group_for_export().",
             "annotations": {
                 "readonly": true,
                 "destructive": null,
@@ -1125,7 +1125,7 @@
             "name": "renova-mcp-acf-get-post-type",
             "group": "acf",
             "label": "ACF: obtener tipo de contenido",
-            "description": "Devuelve la definición completa de un CPT de ACF por su key (ej. \"post_type_abc123\"), ID o slug. Envuelve acf_get_post_type().",
+            "description": "Devuelve la definición completa de un CPT de ACF por su key (ej. \"post_type_abc123\"), ID o slug (ej. \"artista\"). Envuelve acf_get_post_type().",
             "annotations": {
                 "readonly": true,
                 "destructive": null,
@@ -1156,7 +1156,7 @@
             "name": "renova-mcp-acf-save-post-type",
             "group": "acf",
             "label": "ACF: crear o actualizar tipo de contenido",
-            "description": "Crea un nuevo CPT o actualiza uno existente. Para crear, indica al menos \"post_type\" (slug) y \"title\". Para actualizar, incluye también su \"key\" y/o \"ID\". Envuelve acf_update_post_type().",
+            "description": "Crea un nuevo CPT o actualiza uno existente. Para crear, indica al menos \"post_type\" (slug) y \"title\"; la key se genera si no la indicas y no se crea un segundo CPT con el mismo slug. Para actualizar, incluye también su \"key\" y/o \"ID\". Envuelve acf_update_post_type().",
             "annotations": {
                 "readonly": false,
                 "destructive": false,
@@ -1229,7 +1229,7 @@
                             "string",
                             "integer"
                         ],
-                        "description": "Key o ID del CPT."
+                        "description": "Key, ID o slug del CPT."
                     }
                 },
                 "required": [
@@ -1265,7 +1265,7 @@
             "name": "renova-mcp-acf-get-taxonomy",
             "group": "acf",
             "label": "ACF: obtener taxonomía",
-            "description": "Devuelve la definición completa de una taxonomía de ACF por su key (ej. \"taxonomy_abc123\"), ID o slug. Envuelve acf_get_taxonomy().",
+            "description": "Devuelve la definición completa de una taxonomía de ACF por su key (ej. \"taxonomy_abc123\"), ID o slug (ej. \"estilo\"). Envuelve acf_get_taxonomy().",
             "annotations": {
                 "readonly": true,
                 "destructive": null,
@@ -1296,7 +1296,7 @@
             "name": "renova-mcp-acf-save-taxonomy",
             "group": "acf",
             "label": "ACF: crear o actualizar taxonomía",
-            "description": "Crea una nueva taxonomía o actualiza una existente. Para crear, indica al menos \"taxonomy\" (slug), \"title\" y \"object_type\" (array de post types asociados). Para actualizar, incluye su \"key\" y/o \"ID\". Envuelve acf_update_taxonomy().",
+            "description": "Crea una nueva taxonomía o actualiza una existente. Para crear, indica al menos \"taxonomy\" (slug), \"title\" y \"object_type\" (array de post types asociados); la key se genera si no la indicas y no se crea una segunda taxonomía con el mismo slug. Para actualizar, incluye su \"key\" y/o \"ID\". Envuelve acf_update_taxonomy().",
             "annotations": {
                 "readonly": false,
                 "destructive": false,
@@ -1369,7 +1369,7 @@
                             "string",
                             "integer"
                         ],
-                        "description": "Key o ID de la taxonomía."
+                        "description": "Key, ID o slug de la taxonomía."
                     }
                 },
                 "required": [

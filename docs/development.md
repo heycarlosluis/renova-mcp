@@ -6,7 +6,7 @@
 
 | Archivo o directorio | Responsabilidad |
 | --- | --- |
-| `renova-mcp.php` | Cabecera y constantes 1.5.0, `Requires Plugins: mcp-adapter`, comprobación del adaptador, hooks de abilities y creación del servidor MCP. |
+| `renova-mcp.php` | Cabecera y constantes 1.5.1, `Requires Plugins: mcp-adapter`, comprobación del adaptador, hooks de abilities y creación del servidor MCP. |
 | `includes/class-abilities.php` | Información, plugins, temas, contenido, metadatos y opciones: 18 herramientas. |
 | `includes/class-taxonomy-abilities.php` | Tipos, taxonomías y términos nativos: 9. |
 | `includes/class-users-media-abilities.php` | Usuarios y medios: 10. |
@@ -29,7 +29,7 @@
 | `scripts/generate-tool-reference.php` | Generación del catálogo Markdown y JSON desde WordPress. |
 | `scripts/build-zip.sh` y `.gitattributes` | Generación del ZIP de instalación y lista de archivos de desarrollo excluidos. |
 | `CONTRIBUTING.md`, `SECURITY.md` y `.github/` | Guía para colaborar, aviso privado de vulnerabilidades, plantillas de issues y pull requests, workflows y Dependabot. |
-| `tests/` | Instalación desechable, validación del catálogo (`catalog.php`) y pruebas HTTP del protocolo (`smoke.php`). |
+| `tests/` | Instalación desechable, validación del catálogo (`catalog.php`), pruebas HTTP del protocolo (`smoke.php`) y de ACF (`acf.php`). |
 | `uninstall.php` | Limpieza explícita al desinstalar mediante WordPress. |
 
 Los totales por archivo y por grupo son clasificaciones diferentes: por ejemplo, las herramientas de `class-site-abilities.php` se reparten entre `content`, `site` y `system`.
@@ -54,12 +54,12 @@ Al subir la versión mínima, revisa el changelog del adaptador para esos puntos
 bash tests/run.sh
 ```
 
-Requisitos locales: PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl`, `unzip` y acceso a las descargas de WordPress, SQLite Database Integration y MCP Adapter. No utiliza Docker ni necesita MySQL. El servidor PHP se abre en loopback y se cierra al terminar.
+Requisitos locales: PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl`, `unzip` y acceso a las descargas de WordPress, SQLite Database Integration, MCP Adapter y ACF. No utiliza Docker ni necesita MySQL. El servidor PHP se abre en loopback y se cierra al terminar.
 
 La suite:
 
 1. Comprueba la sintaxis de todo el PHP del plugin.
-2. Descarga o reutiliza un ZIP de WordPress, del plugin de integración SQLite y de MCP Adapter (0.7.3 por defecto).
+2. Descarga o reutiliza un ZIP de WordPress, del plugin de integración SQLite, de MCP Adapter (0.7.3 por defecto) y de ACF.
 3. Crea una instalación desechable con entorno `local` y comprueba que Renova **no** se activa sin MCP Adapter. Después activa el adaptador y Renova y configura permalinks.
 4. Valida que las **117 herramientas**, incluidas las de ACF, Elementor y Rank Math, son herramientas MCP válidas con su nombre esperado en `2025-11-25` y `2026-07-28`, sin ejecutarlas.
 5. Crea tokens y una contraseña de aplicación para las pruebas; habilita OAuth en ese sitio de pruebas.
@@ -69,9 +69,10 @@ La suite:
 9. Recorre registro, consentimiento, PKCE, canje, restricciones y rotación OAuth.
 10. Verifica `429` y `Retry-After`, registros de llamadas, conexiones de ambas versiones y rechazos, y que no se vuelque el contenido de los argumentos del ejemplo.
 11. Desactiva MCP Adapter y comprueba que el endpoint desaparece sin errores fatales y que el escritorio muestra el aviso.
-12. Falla si encuentra avisos de PHP en el registro de WordPress, incluidos los de obsolescencia del adaptador, excluyendo los del propio PHAR de WP-CLI.
+12. Instala la versión estable de **ACF** y ejecuta `tests/acf.php`. La prueba crea un CPT y una taxonomía con las herramientas de Renova y comprueba la key generada, el rechazo de slugs duplicados y la actualización por key. Después consulta y exporta grupos de campos, CPT y taxonomías por key, ID y slug, y reimporta una exportación.
+13. Falla si encuentra avisos de PHP en el registro de WordPress, incluidos los de obsolescencia del adaptador, excluyendo los del propio PHAR de WP-CLI.
 
-El recorrido actual reúne **87 comprobaciones**: la del catálogo completo, 70 principales, 5 de restricciones globales, 3 de límite, 5 de actividad, 2 sin el adaptador y la de activación sin dependencia. No ejecuta las 117 herramientas ni instala ACF, Elementor o Rank Math; estas integraciones necesitan validación adicional con sus versiones y módulos reales. Tampoco sustituye una prueba de interfaz administrativa, multisite o despliegue en el hosting final.
+El recorrido actual reúne **114 comprobaciones**: la de activación sin dependencia, la del catálogo completo, 70 principales, 5 de restricciones globales, 3 de límite, 5 de actividad, 2 sin el adaptador y 27 de ACF. No ejecuta las 117 herramientas ni instala Elementor o Rank Math; de ACF solo prueba las definiciones, no los valores de campos. Estas integraciones necesitan validación adicional con sus versiones y módulos reales. Tampoco sustituye una prueba de interfaz administrativa, multisite o despliegue en el hosting final.
 
 ### Directorio, puerto y caché
 
@@ -93,7 +94,7 @@ Los registros `wp-cli.log`, `server.log` y `wp/wp-content/debug.log` quedan en l
 
 [GitHub Actions](../.github/workflows/tests.yml) ejecuta el recorrido en **PHP 7.4, 8.3 y 8.5**, en pull requests y pushes a `main`. El workflow [Secretos](../.github/workflows/secrets.yml) analiza todo el historial con gitleaks, una versión fijada y verificada por SHA-256 que no necesita licencia ni secretos y por tanto funciona también en forks. [Dependabot](../.github/dependabot.yml) propone cada mes las actualizaciones de las acciones de GitHub. El ZIP de WordPress se obtiene de `latest.zip` si no existe en la caché; no hay una matriz fijada de versiones de WordPress ni una prueba específica de WordPress 6.9.
 
-La migración a MCP Adapter 0.7.3 pasó las **87 comprobaciones** en **WordPress 7.2 y PHP 8.6.0**. Además, sus respuestas MCP 2025 se compararon con las de 1.4.0 sobre MCP Adapter 0.6.1 en la misma versión de WordPress: el listado de herramientas, sus esquemas y anotaciones y los resultados y errores de las llamadas probadas coinciden; solo cambian la versión del servidor y los datos propios de cada instalación. Esto documenta la ejecución local observada; no significa que se hayan ejecutado aquí las versiones PHP de la matriz de Actions. La cabecera del plugin declara `Requires at least: 6.9`, `Requires PHP: 7.4` y `Tested up to: 7.2`.
+La versión 1.5.1 pasó las **114 comprobaciones** en **WordPress 7.2, PHP 8.6.0, MCP Adapter 0.7.3 y ACF 6.8.13**. La migración a MCP Adapter 0.7.3 (1.5.0) pasó las 87 comprobaciones de entonces en WordPress 7.2 y PHP 8.6.0. Además, sus respuestas MCP 2025 se compararon con las de 1.4.0 sobre MCP Adapter 0.6.1 en la misma versión de WordPress: el listado de herramientas, sus esquemas y anotaciones y los resultados y errores de las llamadas probadas coinciden; solo cambian la versión del servidor y los datos propios de cada instalación. Esto documenta la ejecución local observada; no significa que se hayan ejecutado aquí las versiones PHP de la matriz de Actions. La cabecera del plugin declara `Requires at least: 6.9`, `Requires PHP: 7.4` y `Tested up to: 7.2`.
 
 ## Regenerar la referencia
 

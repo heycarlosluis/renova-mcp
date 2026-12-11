@@ -3,7 +3,7 @@
  * Plugin Name:       Renova MCP Control
  * Plugin URI:        https://github.com/heycarlosluis/renova-mcp
  * Description:       Servidor MCP para control total de WordPress (plugins, temas, contenido, CPT y taxonomías vía ACF, términos, meta, opciones, usuarios, medios, menús, comentarios, utilidades de sitio, Elementor/Elementor Pro y Rank Math SEO) vía la Abilities API + WordPress MCP Adapter.
- * Version:           1.5.0
+ * Version:           1.5.1
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Tested up to:      7.2
@@ -21,7 +21,7 @@ namespace Renova\MCP;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RENOVA_MCP_VERSION', '1.5.0' );
+define( 'RENOVA_MCP_VERSION', '1.5.1' );
 define( 'RENOVA_MCP_ADAPTER_MIN_VERSION', '0.7.3' );
 define( 'RENOVA_MCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RENOVA_MCP_URL', plugin_dir_url( __FILE__ ) );
