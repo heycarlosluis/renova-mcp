@@ -112,7 +112,9 @@ class Audit_Log {
 	 */
 	public static function record_request( array $tags, $duration_ms ) {
 		$method = isset( $tags['method'] ) ? (string) $tags['method'] : '';
-		if ( ! in_array( $method, array( 'tools/call', 'initialize' ), true ) ) {
+
+		// `initialize` abre la conexión en MCP 2025; `server/discover`, en MCP 2026-07-28.
+		if ( ! in_array( $method, array( 'tools/call', 'initialize', 'server/discover' ), true ) ) {
 			return;
 		}
 

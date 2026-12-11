@@ -507,7 +507,7 @@ class Admin_Screens {
 		echo '<div class="renova-mcp-clients-heading">';
 		echo '<div><h2 id="renova-mcp-activity-title">' . esc_html__( 'Últimas 100 operaciones', 'renova-mcp' ) . '</h2>';
 		/* translators: %d: días de retención. */
-		echo '<p>' . esc_html( sprintf( __( 'Se registran las llamadas a herramientas, los inicios de sesión MCP y los tokens rechazados. Se conservan %d días.', 'renova-mcp' ), (int) Settings::get( 'audit_retention' ) ) ) . '</p></div>';
+		echo '<p>' . esc_html( sprintf( __( 'Se registran las llamadas a herramientas, las conexiones MCP y los tokens rechazados. Se conservan %d días.', 'renova-mcp' ), (int) Settings::get( 'audit_retention' ) ) ) . '</p></div>';
 		if ( ! empty( $rows ) ) {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			echo '<input type="hidden" name="action" value="renova_mcp_clear_activity" />';

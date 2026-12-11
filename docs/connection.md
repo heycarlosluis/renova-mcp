@@ -4,7 +4,12 @@
 
 ## Instalar o actualizar
 
-Copia la carpeta completa a `wp-content/plugins/renova-mcp/`, incluido `vendor/`, y activa el plugin. Puede instalarse por ZIP, SFTP o Git. No depende de un dominio concreto. Las dependencias están versionadas; si recibes una copia sin ellas, ejecuta `composer install` en la carpeta del plugin antes de desplegar.
+Renova necesita el plugin oficial **[MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) 0.7.3 o posterior**, que ya no viaja dentro de este repositorio:
+
+1. En **Plugins → Añadir nuevo**, busca **MCP Adapter** (autor WordPress.org), instálalo y actívalo. También puedes usar `wp plugin install mcp-adapter --activate`.
+2. Copia la carpeta de Renova a `wp-content/plugins/renova-mcp/` por ZIP, SFTP o Git y activa **Renova MCP Control**. No hace falta Composer ni ninguna carpeta `vendor/`.
+
+La cabecera `Requires Plugins: mcp-adapter` impide activar Renova mientras falte MCP Adapter. Esa comprobación de WordPress solo se hace al activar: si Renova ya estaba activo y falta el adaptador, o su versión es anterior a 0.7.3, el endpoint MCP deja de existir y el escritorio muestra un aviso con el enlace al plugin. Por eso, **al actualizar desde 1.4.x instala y activa MCP Adapter antes de desplegar la versión 1.5.0**. Mantén MCP Adapter actualizado desde **Plugins** como cualquier otro plugin.
 
 Al actualizar por Git no hace falta desactivar y reactivar: el plugin comprueba su versión de esquema en `plugins_loaded` y crea las tablas de tokens y actividad cuando corresponde. La [guía de seguridad](security.md#almacenamiento-y-ciclo-de-vida) detalla la conservación y eliminación de datos.
 
@@ -75,7 +80,11 @@ El código dura **10 minutos** y se consume en el primer intento de canje. El ac
 
 ## Transporte y sesiones
 
-El adaptador incluido negocia `2025-11-25`, `2025-06-18` y `2024-11-05`. Usa **POST** con JSON-RPC 2.0 y `Content-Type: application/json`. No existe un endpoint `/sse`; GET devuelve `405` porque este transporte no implementa un flujo SSE de escucha.
+MCP Adapter 0.7.3 admite **`2026-07-28`** y **`2025-11-25`**; también acepta `2025-06-18` y `2024-11-05`, que atiende con el esquema de `2025-11-25`. Usa **POST** con JSON-RPC 2.0 y `Content-Type: application/json`. No existe un endpoint `/sse`; GET devuelve `405` porque este transporte no implementa un flujo SSE de escucha. El catálogo, los permisos, los alcances y las respuestas son los mismos en todas las versiones.
+
+Con **MCP 2026-07-28** no hay sesión ni `initialize`: cada petición lleva la versión y los datos del cliente en `params._meta` (`io.modelcontextprotocol/protocolVersion`, `clientCapabilities` y `clientInfo`) y las cabeceras `MCP-Protocol-Version`, `Mcp-Method` y, en `tools/call`, `Mcp-Name`. El cliente puede empezar con `server/discover` para conocer las versiones y capacidades del servidor.
+
+Con las versiones **2025** la secuencia usa sesiones:
 
 1. Envía `initialize` con la credencial y los datos del cliente.
 2. Conserva la cabecera de respuesta **`Mcp-Session-Id`** y la versión negociada.
@@ -85,7 +94,7 @@ El adaptador incluido negocia `2025-11-25`, `2025-06-18` y `2024-11-05`. Usa **P
 
 ### Ejemplo HTTP
 
-Sustituye los valores de ejemplo por el endpoint y token de tu sitio. Primero inicializa:
+Este ejemplo usa la secuencia con sesión de 2025. Sustituye los valores de ejemplo por el endpoint y token de tu sitio. Primero inicializa:
 
 ```bash
 curl -i 'https://TU-DOMINIO/wp-json/renova-mcp/v1/mcp' \
@@ -127,6 +136,19 @@ Para ejecutar una lectura, conserva las mismas cabeceras y cambia el cuerpo por:
 
 La credencial necesita acceso al grupo `site` para ese ejemplo. Las herramientas sin parámetros reciben `{}`, no `[]`. Los clientes MCP suelen gestionar automáticamente esta secuencia.
 
+La misma llamada con MCP 2026-07-28, en una sola petición y sin sesión:
+
+```bash
+curl -sS 'https://TU-DOMINIO/wp-json/renova-mcp/v1/mcp' \
+  -H 'Authorization: Bearer TU_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/call' \
+  -H 'Mcp-Name: renova-mcp-get-site-info' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"renova-mcp-get-site-info","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"mi-cliente","version":"1.0.0"}}}}'
+```
+
 ## Resolver problemas
 
 | Síntoma | Qué comprobar |
@@ -138,7 +160,7 @@ La credencial necesita acceso al grupo `site` para ese ejemplo. Las herramientas
 | Herramienta de ACF, Elementor o Rank Math ausente | Plugin requerido presente, grupo habilitado y alcance de la credencial. Reconectar para refrescar el listado. |
 | `429` | Respetar `Retry-After` cuando se incluya y reducir la frecuencia; consultar el límite configurado. |
 | `404` de REST o descubrimiento OAuth | URL copiada del panel, plugin activo, reglas del servidor, enlaces permanentes y OAuth habilitado. |
-| Aviso de MCP Adapter no disponible | Restaurar `vendor/` o instalar las dependencias con Composer antes del despliegue. |
+| Aviso de MCP Adapter ausente o antiguo, o `404` `rest_no_route` en el endpoint | Instalar y activar el plugin **MCP Adapter** 0.7.3 o posterior desde **Plugins**; el aviso enlaza a su ficha. |
 | Cambios de Elementor sin reflejarse visualmente | Revisar el árbol y CSS de la página; la caché de objetos, la de Elementor y la del hosting/CDN son distintas. |
 
 Las peticiones de ejemplo y la suite automatizada no requieren un cliente MCP comercial. El plugin no garantiza que una plantilla concreta sea aceptada por todas las versiones de cada cliente.

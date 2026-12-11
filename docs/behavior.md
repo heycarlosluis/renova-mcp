@@ -2,7 +2,7 @@
 
 [Inicio](../README.md) · [Referencia completa](tools.md) · [Esquemas JSON](tools.json)
 
-Estas notas complementan los parámetros registrados de las 117 herramientas en la versión **1.4.0**. El catálogo se registra completo en la Abilities API, pero el servidor MCP publica únicamente los grupos disponibles y habilitados, filtrados por el modo de lectura y la credencial.
+Estas notas complementan los parámetros registrados de las 117 herramientas en la versión **1.5.0**. El catálogo se registra completo en la Abilities API, pero el servidor MCP publica únicamente los grupos disponibles y habilitados, filtrados por el modo de lectura y la credencial.
 
 ## Nombres, resultados y errores
 

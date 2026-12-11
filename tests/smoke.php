@@ -155,6 +155,62 @@ function call_tool( $auth, $session, $name, array $arguments = array() ) {
 	);
 }
 
+/**
+ * Petición con MCP 2026-07-28: sin sesión, con la versión y el cliente en
+ * `params._meta` y las cabeceras `Mcp-Method` y `Mcp-Name`.
+ */
+function rpc2026( $auth, $method, array $params = array(), $id = 1 ) {
+	global $mcp;
+
+	$headers = array(
+		'Content-Type: application/json',
+		'Accept: application/json, text/event-stream',
+		'MCP-Protocol-Version: 2026-07-28',
+		'Mcp-Method: ' . $method,
+	);
+	if ( null !== $auth ) {
+		$headers[] = 'Authorization: ' . $auth;
+	}
+	if ( isset( $params['name'] ) ) {
+		$headers[] = 'Mcp-Name: ' . $params['name'];
+	}
+
+	$params['_meta'] = array(
+		'io.modelcontextprotocol/protocolVersion'    => '2026-07-28',
+		'io.modelcontextprotocol/clientCapabilities' => new stdClass(),
+		'io.modelcontextprotocol/clientInfo'         => array(
+			'name'    => 'renova-smoke',
+			'version' => '1.0.0',
+		),
+	);
+
+	return http(
+		'POST',
+		$mcp,
+		$headers,
+		json_encode(
+			array(
+				'jsonrpc' => '2.0',
+				'id'      => $id,
+				'method'  => $method,
+				'params'  => $params,
+			)
+		)
+	);
+}
+
+function call_tool2026( $auth, $name, array $arguments = array() ) {
+	return rpc2026(
+		$auth,
+		'tools/call',
+		array(
+			'name'      => $name,
+			'arguments' => empty( $arguments ) ? new stdClass() : $arguments,
+		),
+		9
+	);
+}
+
 function b64url( $binary ) {
 	return rtrim( strtr( base64_encode( $binary ), '+/', '-_' ), '=' );
 }
@@ -366,6 +422,38 @@ check( 'no puede escribir aunque llame a la herramienta por su nombre', true ===
 
 $ro_users = call_tool( $readonly, $ro_session, 'renova-mcp-list-users' );
 check( 'no puede leer fuera de su grupo', true === ( $ro_users['json']['result']['isError'] ?? false ), substr( $ro_users['body'], 0, 300 ) );
+
+// --- MCP 2026-07-28 ---------------------------------------------------------------
+section( 'Protocolo MCP 2026-07-28 (sin sesión)' );
+
+$anonymous_2026 = rpc2026( null, 'server/discover' );
+check( 'sin credenciales responde 401', 401 === $anonymous_2026['status'], 'estado ' . $anonymous_2026['status'] );
+
+$discover = rpc2026( $token, 'server/discover' );
+check( 'server/discover responde 200 sin Mcp-Session-Id', 200 === $discover['status'] && ! isset( $discover['headers']['mcp-session-id'] ), 'estado ' . $discover['status'] . ' ' . substr( $discover['body'], 0, 200 ) );
+check( 'anuncia las versiones 2026-07-28 y 2025-11-25', array_intersect( array( '2026-07-28', '2025-11-25' ), (array) ( $discover['json']['result']['supportedVersions'] ?? array() ) ) === array( '2026-07-28', '2025-11-25' ) );
+check( 'anuncia la capacidad de herramientas', isset( $discover['json']['result']['capabilities']['tools'] ) );
+check( 'se identifica como Renova MCP Control', 'Renova MCP Control' === ( $discover['json']['result']['_meta']['io.modelcontextprotocol/serverInfo']['name'] ?? '' ) );
+
+$tools_2026 = rpc2026( $token, 'tools/list' )['json']['result']['tools'] ?? array();
+check( 'tools/list devuelve las mismas herramientas que en 2025', array_column( $tools_2026, 'name' ) === array_column( $tools, 'name' ), count( $tools_2026 ) . ' de ' . count( $tools ) );
+
+$annotations_2025 = array_column( $tools, 'annotations', 'name' );
+$annotations_2026 = array_column( $tools_2026, 'annotations', 'name' );
+check( 'con las mismas anotaciones', $annotations_2025 === $annotations_2026 );
+
+$info_2026 = call_tool2026( $token, 'renova-mcp-get-site-info' );
+check( 'una herramienta de lectura devuelve contenido', 200 === $info_2026['status'] && empty( $info_2026['json']['result']['isError'] ) && ! empty( $info_2026['json']['result']['content'] ), substr( $info_2026['body'], 0, 300 ) );
+check( 'el resultado se marca como completo', 'complete' === ( $info_2026['json']['result']['resultType'] ?? '' ) );
+
+$ro_tools_2026 = array_column( rpc2026( $readonly, 'tools/list' )['json']['result']['tools'] ?? array(), 'name' );
+check( 'el token limitado ve las mismas herramientas que en 2025', $ro_tools_2026 === $ro_names );
+
+$ro_create_2026 = call_tool2026( $readonly, 'renova-mcp-create-post', array( 'title' => 'No debería crearse', 'status' => 'draft' ) );
+check( 'y tampoco puede escribir', true === ( $ro_create_2026['json']['result']['isError'] ?? false ), substr( $ro_create_2026['body'], 0, 300 ) );
+
+$missing_2026 = call_tool2026( $token, 'renova-mcp-no-existe' );
+check( 'una herramienta inexistente devuelve un error', isset( $missing_2026['json']['error'] ) || true === ( $missing_2026['json']['result']['isError'] ?? false ) );
 
 // --- OAuth 2.1 ---------------------------------------------------------------------
 section( 'OAuth 2.1' );

@@ -6,7 +6,7 @@
 
 | Archivo o directorio | Responsabilidad |
 | --- | --- |
-| `renova-mcp.php` | Cabecera y constantes 1.4.0, carga de dependencias, hooks de abilities y creación del servidor MCP. |
+| `renova-mcp.php` | Cabecera y constantes 1.5.0, `Requires Plugins: mcp-adapter`, comprobación del adaptador, hooks de abilities y creación del servidor MCP. |
 | `includes/class-abilities.php` | Información, plugins, temas, contenido, metadatos y opciones: 18 herramientas. |
 | `includes/class-taxonomy-abilities.php` | Tipos, taxonomías y términos nativos: 9. |
 | `includes/class-users-media-abilities.php` | Usuarios y medios: 10. |
@@ -27,22 +27,24 @@
 | `includes/class-admin-page.php` y `class-admin-screens.php` | Guía de conexión, tokens, ajustes, actividad y procesamiento de formularios. |
 | `assets/` | CSS y JavaScript administrativos e iconos Lucide locales. |
 | `scripts/generate-tool-reference.php` | Generación del catálogo Markdown y JSON desde WordPress. |
-| `tests/` | Instalación desechable y pruebas HTTP del protocolo. |
+| `tests/` | Instalación desechable, validación del catálogo (`catalog.php`) y pruebas HTTP del protocolo (`smoke.php`). |
 | `uninstall.php` | Limpieza explícita al desinstalar mediante WordPress. |
-| `vendor/` | Dependencias incluidas y versionadas para despliegues sin Composer. |
 
 Los totales por archivo y por grupo son clasificaciones diferentes: por ejemplo, las herramientas de `class-site-abilities.php` se reparten entre `content`, `site` y `system`.
 
 ## Dependencias
 
-```bash
-composer install
-composer validate --strict
-```
+Renova no tiene dependencias de Composer ni carpeta `vendor/`. Depende del plugin oficial **[MCP Adapter](https://wordpress.org/plugins/mcp-adapter/)**, declarado con `Requires Plugins: mcp-adapter`. Desde la versión 0.7.0, MCP Adapter se distribuye como plugin canónico de WordPress.org, y su uso como librería incluida en otro plugin está obsoleto: genera avisos de obsolescencia y se retirará en una versión futura.
 
-`composer.json` declara PHP `>=7.4`, `wordpress/mcp-adapter ^0.6` y Jetpack Autoloader `^5.0 || ^4.0 || ^3.0`. El archivo de bloqueo incluye MCP Adapter **0.6.1**, PHP MCP Schema **0.1.3** y Jetpack Autoloader **5.0.20**. Para reproducir el despliegue usa `install`, que respeta ese bloqueo; una actualización de dependencias debe revisar también los cambios en `vendor/`.
+La constante `RENOVA_MCP_ADAPTER_MIN_VERSION` fija la versión mínima admitida (**0.7.3**). En `plugins_loaded`, el plugin comprueba la clase `WP\MCP\Core\McpAdapter` y la constante `WP_MCP_VERSION`, que define el plugin del adaptador. Si falta o es anterior, no registra el servidor y muestra un aviso administrativo con el enlace a la ficha del plugin. Las abilities siguen registradas en la Abilities API del núcleo.
 
-El plugin intenta cargar `vendor/autoload_packages.php` y utiliza Jetpack Autoloader. Si la clase del adaptador no está disponible, muestra un aviso administrativo y no crea el servidor. No edites documentación o código de dependencias como si fueran parte propia del plugin.
+Del adaptador se usan:
+
+- el hook `mcp_adapter_init` y `create_server()`;
+- `HttpTransport`, `ErrorLogMcpErrorHandler` y la interfaz `McpObservabilityHandlerInterface`;
+- los filtros `mcp_adapter_create_default_server`, `mcp_adapter_tools_list` y `mcp_adapter_pre_tool_call`.
+
+Al subir la versión mínima, revisa el changelog del adaptador para esos puntos, ejecuta la suite con `RENOVA_MCP_ADAPTER_VERSION` y actualiza la constante, `tests/run.sh` y esta guía.
 
 ## Pruebas de extremo a extremo
 
@@ -50,21 +52,24 @@ El plugin intenta cargar `vendor/autoload_packages.php` y utiliza Jetpack Autolo
 bash tests/run.sh
 ```
 
-Requisitos locales: PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl`, `unzip` y acceso a las descargas de WordPress y SQLite Database Integration. No utiliza Docker ni necesita MySQL. El servidor PHP se abre en loopback y se cierra al terminar.
+Requisitos locales: PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl`, `unzip` y acceso a las descargas de WordPress, SQLite Database Integration y MCP Adapter. No utiliza Docker ni necesita MySQL. El servidor PHP se abre en loopback y se cierra al terminar.
 
 La suite:
 
-1. Comprueba sintaxis de PHP propio, sin recorrer `vendor/`.
-2. Descarga o reutiliza un ZIP de WordPress y del plugin de integración SQLite.
-3. Crea una instalación desechable con entorno `local`, activa Renova y configura permalinks.
-4. Crea tokens y una contraseña de aplicación para las pruebas; habilita OAuth en ese sitio de pruebas.
-5. Prueba autenticación, negociación y sesiones, notificaciones, `ping`, listado de las 55 herramientas nativas y ejecución de lectura, creación y eliminación de contenido.
-6. Comprueba alcances por token, ocultación de integraciones ausentes, modo solo lectura global y desactivación de grupos.
-7. Recorre registro, consentimiento, PKCE, canje, restricciones y rotación OAuth.
-8. Verifica `429` y `Retry-After`, registros de llamadas y rechazos, y que no se vuelque el contenido de los argumentos del ejemplo.
-9. Falla si encuentra avisos de PHP en el registro de WordPress, excluyendo los del propio PHAR de WP-CLI.
+1. Comprueba la sintaxis de todo el PHP del plugin.
+2. Descarga o reutiliza un ZIP de WordPress, del plugin de integración SQLite y de MCP Adapter (0.7.3 por defecto).
+3. Crea una instalación desechable con entorno `local` y comprueba que Renova **no** se activa sin MCP Adapter. Después activa el adaptador y Renova y configura permalinks.
+4. Valida que las **117 herramientas**, incluidas las de ACF, Elementor y Rank Math, son herramientas MCP válidas con su nombre esperado en `2025-11-25` y `2026-07-28`, sin ejecutarlas.
+5. Crea tokens y una contraseña de aplicación para las pruebas; habilita OAuth en ese sitio de pruebas.
+6. Prueba autenticación, negociación y sesiones de MCP 2025, notificaciones, `ping`, listado de las 55 herramientas nativas y ejecución de lectura, creación y eliminación de contenido.
+7. Comprueba alcances por token, ocultación de integraciones ausentes, modo solo lectura global y desactivación de grupos.
+8. Repite descubrimiento, listado, ejecución y alcances con **MCP 2026-07-28** sin sesión, y comprueba que el catálogo y las anotaciones coinciden con los de 2025.
+9. Recorre registro, consentimiento, PKCE, canje, restricciones y rotación OAuth.
+10. Verifica `429` y `Retry-After`, registros de llamadas, conexiones de ambas versiones y rechazos, y que no se vuelque el contenido de los argumentos del ejemplo.
+11. Desactiva MCP Adapter y comprueba que el endpoint desaparece sin errores fatales y que el escritorio muestra el aviso.
+12. Falla si encuentra avisos de PHP en el registro de WordPress, incluidos los de obsolescencia del adaptador, excluyendo los del propio PHAR de WP-CLI.
 
-El recorrido actual reúne **69 comprobaciones**: 58 principales, 5 de restricciones globales, 3 de límite y 3 de actividad. No ejecuta las 117 herramientas ni instala ACF, Elementor o Rank Math; estas integraciones necesitan validación adicional con sus versiones y módulos reales. Tampoco sustituye una prueba de interfaz administrativa, multisite o despliegue en el hosting final.
+El recorrido actual reúne **87 comprobaciones**: la del catálogo completo, 70 principales, 5 de restricciones globales, 3 de límite, 5 de actividad, 2 sin el adaptador y la de activación sin dependencia. No ejecuta las 117 herramientas ni instala ACF, Elementor o Rank Math; estas integraciones necesitan validación adicional con sus versiones y módulos reales. Tampoco sustituye una prueba de interfaz administrativa, multisite o despliegue en el hosting final.
 
 ### Directorio, puerto y caché
 
@@ -76,6 +81,7 @@ RENOVA_TEST_DIR=/tmp/renova-mcp-doc-check RENOVA_TEST_PORT=8898 bash tests/run.s
 | --- | --- | --- |
 | `RENOVA_TEST_DIR` | `${TMPDIR:-/tmp}/renova-mcp-test` | Carpeta de trabajo, caché, sitio y logs. |
 | `RENOVA_TEST_PORT` | `8899` | Puerto de loopback para el servidor PHP. |
+| `RENOVA_MCP_ADAPTER_VERSION` | `0.7.3` | Versión de MCP Adapter descargada de WordPress.org. |
 
 Utiliza un directorio dedicado: cada ejecución **borra su subcarpeta `wp/` y `wp-cli.log`**, recrea la instalación y conserva los ZIP en `cache/`. No apuntes al directorio de un WordPress que quieras conservar. Para probar otra descarga de WordPress, elimina el ZIP correspondiente de la caché de pruebas antes de repetir.
 
@@ -83,9 +89,9 @@ Los registros `wp-cli.log`, `server.log` y `wp/wp-content/debug.log` quedan en l
 
 ### Integración continua y validación registrada
 
-[GitHub Actions](../.github/workflows/tests.yml) ejecuta el recorrido en **PHP 7.4 y 8.3**, en pull requests y pushes a `main`. El ZIP de WordPress se obtiene de `latest.zip` si no existe en la caché; no hay una matriz fijada de versiones de WordPress ni una prueba específica de WordPress 6.9.
+[GitHub Actions](../.github/workflows/tests.yml) ejecuta el recorrido en **PHP 7.4, 8.3 y 8.5**, en pull requests y pushes a `main`. El ZIP de WordPress se obtiene de `latest.zip` si no existe en la caché; no hay una matriz fijada de versiones de WordPress ni una prueba específica de WordPress 6.9.
 
-La revisión documental de 1.4.0 pasó las **69 comprobaciones** en **WordPress 7.1.3 y PHP 8.5.12**. Esto documenta la ejecución local observada; no significa que se hayan ejecutado aquí las dos versiones PHP de la matriz de Actions. La cabecera del plugin conserva `Requires at least: 6.9`, `Requires PHP: 7.4` y `Tested up to: 7.1`.
+La migración a MCP Adapter 0.7.3 pasó las **87 comprobaciones** en **WordPress 7.2 y PHP 8.6.0**. Además, sus respuestas MCP 2025 se compararon con las de 1.4.0 sobre MCP Adapter 0.6.1 en la misma versión de WordPress: el listado de herramientas, sus esquemas y anotaciones y los resultados y errores de las llamadas probadas coinciden; solo cambian la versión del servidor y los datos propios de cada instalación. Esto documenta la ejecución local observada; no significa que se hayan ejecutado aquí las versiones PHP de la matriz de Actions. La cabecera del plugin declara `Requires at least: 6.9`, `Requires PHP: 7.4` y `Tested up to: 7.2`.
 
 ## Regenerar la referencia
 

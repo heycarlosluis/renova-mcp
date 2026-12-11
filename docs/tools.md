@@ -1,6 +1,6 @@
 # Referencia de herramientas
 
-Catálogo completo de Renova MCP Control 1.4.0: **117 herramientas**.
+Catálogo completo de Renova MCP Control 1.5.0: **117 herramientas**.
 
 Generado desde las abilities registradas por [scripts/generate-tool-reference.php](../scripts/generate-tool-reference.php). No editar a mano. Los parámetros, valores predeterminados y anotaciones reflejan el registro; consulta las [notas de comportamiento](behavior.md) para las condiciones adicionales de ejecución.
 

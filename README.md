@@ -2,7 +2,7 @@
 
 Plugin de WordPress que expone herramientas administrativas mediante **MCP (Model Context Protocol)**. Permite consultar y gestionar contenido, usuarios, medios, menús, comentarios, ajustes, plugins y temas desde un cliente MCP, con integraciones para **ACF**, **Elementor** y **Rank Math SEO**.
 
-Versión documentada: **1.4.0**. Construido sobre la Abilities API de WordPress y [WordPress MCP Adapter](https://github.com/WordPress/mcp-adapter), incluido en el repositorio.
+Versión documentada: **1.5.0**. Construido sobre la Abilities API de WordPress y el plugin oficial [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/), que se instala aparte desde WordPress.org.
 
 ## Documentación
 
@@ -16,19 +16,21 @@ Versión documentada: **1.4.0**. Construido sobre la Abilities API de WordPress 
 
 ## Requisitos
 
-- **WordPress 6.9+**, con la Abilities API del núcleo. La cabecera del plugin declara compatibilidad probada hasta 7.1; el entorno de validación se detalla en la [guía de desarrollo](docs/development.md).
+- **WordPress 6.9+**, con la Abilities API del núcleo. La cabecera del plugin declara compatibilidad probada hasta 7.2; el entorno de validación se detalla en la [guía de desarrollo](docs/development.md).
 - **PHP 7.4+**. La emisión de tokens utiliza `mbstring`; instálala si tu entorno no la incluye.
 - **HTTPS** para conexiones remotas; se admite HTTP cuando WordPress tiene `WP_ENVIRONMENT_TYPE=local`.
-- Para instalaciones por copia, ZIP o Git, incluir **`vendor/`**, versionado en este repositorio. No hace falta Composer en el servidor.
+- El plugin **[MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) 0.7.3+**, instalado y activo. Renova lo declara en `Requires Plugins` y no se puede activar sin él. No hace falta Composer ni carpeta `vendor/`.
 - ACF, Elementor y Rank Math son **opcionales**; sus funciones requieren las APIs o módulos correspondientes.
 
 ## Instalación rápida
 
-1. Copia el repositorio completo a `wp-content/plugins/renova-mcp/`, incluyendo `vendor/`.
-2. Activa **Renova MCP Control** en **Plugins**.
+1. En **Plugins → Añadir nuevo**, instala y activa **MCP Adapter** (autor WordPress.org).
+2. Copia el repositorio completo a `wp-content/plugins/renova-mcp/` y activa **Renova MCP Control** en **Plugins**.
 3. Abre **Renova MCP → Tokens** y crea un token con los grupos, modo de lectura y caducidad que necesite tu cliente. Copia el valor mostrado una sola vez.
 4. En **Renova MCP → Conexión**, copia la URL calculada para tu instalación y configura el cliente con transporte HTTP y `Authorization: Bearer TU_TOKEN`.
 5. Inicia la conexión y comprueba las herramientas que devuelve `tools/list`.
+
+**Actualizar desde 1.4.x:** instala y activa MCP Adapter en el sitio **antes** de desplegar la 1.5.0. Si Renova ya está activo y falta el adaptador, WordPress no lo desactiva, pero el endpoint MCP deja de existir hasta que se instale. El escritorio lo avisa con un enlace al plugin.
 
 En una instalación en la raíz del dominio con enlaces permanentes activos, el endpoint es:
 
@@ -36,7 +38,7 @@ En una instalación en la raíz del dominio con enlaces permanentes activos, el 
 https://TU-DOMINIO/wp-json/renova-mcp/v1/mcp
 ```
 
-Usa la URL mostrada por el plugin si WordPress está en un subdirectorio o utiliza enlaces permanentes simples. El transporte es **Streamable HTTP mediante POST y sesiones**; no hay ruta `/sse`. Abrir la URL con GET puede devolver `405` y no comprueba la conexión MCP.
+Usa la URL mostrada por el plugin si WordPress está en un subdirectorio o utiliza enlaces permanentes simples. El transporte es **Streamable HTTP mediante POST**, con sesiones en MCP 2025 y sin ellas en MCP **2026-07-28**; no hay ruta `/sse`. Abrir la URL con GET puede devolver `405` y no comprueba la conexión MCP.
 
 También se admiten **contraseñas de aplicación de WordPress** mediante Basic y un servidor **OAuth con código de autorización y PKCE S256**, desactivado por defecto. La [guía de conexión](docs/connection.md) explica ambos flujos y sus requisitos.
 
@@ -63,7 +65,7 @@ La página **Renova MCP** tiene cuatro pestañas:
 - **Conexión**: URL, cabecera de autenticación y plantillas de configuración por cliente.
 - **Tokens**: creación y revocación de tokens y conexiones OAuth, con información de uso.
 - **Herramientas y seguridad**: grupos expuestos, modo solo lectura, peticiones por minuto, retención de actividad y OAuth.
-- **Actividad**: últimas llamadas a herramientas, inicializaciones MCP e intentos con token inválido; permite vaciar el registro.
+- **Actividad**: últimas llamadas a herramientas, conexiones MCP (`initialize` o `server/discover`) e intentos con token inválido; permite vaciar el registro.
 
 Todas las herramientas requieren la capacidad **`manage_options`** del usuario autenticado. Los tokens pueden restringir grupos, escrituras y vigencia; esos límites se aplican al listado y a la ejecución. El servidor MCP genérico del adaptador se desactiva y se expone el catálogo de Renova.
 
@@ -74,10 +76,9 @@ Antes de automatizar escrituras, revisa las [notas de comportamiento](docs/behav
 ## Desarrollo
 
 ```bash
-composer install
 bash tests/run.sh
 ```
 
-La suite crea un WordPress desechable con SQLite y comprueba el protocolo MCP, Bearer y Basic, alcances, OAuth, límites y actividad. Requiere PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl` y `unzip`. La integración continua se ejecuta en pull requests y en pushes a `main`, con PHP 7.4 y 8.3.
+La suite crea un WordPress desechable con SQLite e instala MCP Adapter desde WordPress.org. Valida las 117 herramientas en las dos versiones del protocolo y comprueba MCP 2025 y 2026-07-28, Bearer y Basic, alcances, OAuth, límites, actividad y el comportamiento sin el adaptador. Requiere PHP con `sqlite3`, `pdo_sqlite`, `curl` y `mbstring`, WP-CLI, `curl` y `unzip`. La integración continua se ejecuta en pull requests y en pushes a `main`, con PHP 7.4, 8.3 y 8.5.
 
 Consulta la [guía de desarrollo](docs/development.md) para regenerar el catálogo desde el código y conocer el alcance de las pruebas. Licencia **GPL-2.0-or-later**; véase [LICENSE](LICENSE). Los iconos administrativos se incluyen localmente bajo la [licencia de Lucide](assets/LUCIDE-LICENSE).
